@@ -17,6 +17,8 @@ Use the owner-provided Supabase project `hkyxytxnpvnzsjrbcqqj` ([dashboard](http
 
 Use the existing Vercel Hobby project `-block-f-stats` at the owner-provided dashboard URL. Confirm `blockf.vercel.app` is attached as its production domain, select Singapore `sin1` for functions, and disable Git-based deployment in project settings as a second guard. `vercel.json` also disables automatic Git deployments. Do not enable or connect a `Preview` environment.
 
+The repository pins the Vercel framework preset to Next.js and its build command to `pnpm build`. Do not set the project Build Command to `vercel build`: that invokes the Vercel CLI as the app build and can produce an empty deployment. The expected production workflow builds locally with `vercel build --prod` and deploys that prebuilt Next.js output once.
+
 Keep `PRODUCTION_RELEASES_ENABLED` unset or `false` while configuring. The owner reviews the project IDs and runs `Deploy Production` manually from `main` with `operation=deploy`; the workflow checks that the actor is the repository owner and that the exact commit has a successful CI run. This manual owner action is the explicit approval for the initial release. After it succeeds, the owner sets `PRODUCTION_RELEASES_ENABLED=true` to enable automated deploys after successful main CI. The backup schedule runs unattended after its repository secrets are configured. No alternate hostname is selected.
 
 ## GitHub configuration
