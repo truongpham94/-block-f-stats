@@ -80,7 +80,7 @@ jobs:
           project="$(curl --fail --silent --show-error \
             -H "Authorization: Bearer $VERCEL_TOKEN" \
             "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID")"
-          node -e 'const p=JSON.parse(process.argv[1]); if(p.id!==process.env.VERCEL_PROJECT_ID || p.name!=="blockf") process.exit(1);' "$project"
+          node -e 'const p=JSON.parse(process.argv[1]); if(p.id!==process.env.VERCEL_PROJECT_ID || p.name!=="-block-f-stats") process.exit(1);' "$project"
           domains="$(curl --fail --silent --show-error \
             -H "Authorization: Bearer $VERCEL_TOKEN" \
             "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/domains?teamId=$VERCEL_ORG_ID")"
