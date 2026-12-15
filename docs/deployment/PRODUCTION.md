@@ -3,7 +3,7 @@
 ## Approved target
 
 - Public URL: `https://blockf.vercel.app`
-- Hosting: Vercel Hobby, project `blockf`
+- Hosting: Vercel Hobby, project `-block-f-stats` ([owner-provided project](https://vercel.com/truongpham94/-block-f-stats))
 - Database, Auth, avatar Storage: one Supabase Free project
 - Function region: Singapore (`sin1`) where supported
 - Initial infrastructure budget: $0/month
@@ -13,9 +13,9 @@ No staging project, preview deployment, extra hosting, custom domain purchase or
 
 ## Owner setup requirements
 
-Create the single Supabase production project in Singapore when available, and record its project reference. Set the production Auth site URL to `https://blockf.vercel.app`, add only that origin and the Supabase callback URL to approved redirects, disable public sign-up, create the intended administrator, and add their Auth UUID to `public.admin_users` using an authenticated operator session.
+Use the owner-provided Supabase project `hkyxytxnpvnzsjrbcqqj` ([dashboard](https://supabase.com/dashboard/project/hkyxytxnpvnzsjrbcqqj)); its project URL is `https://hkyxytxnpvnzsjrbcqqj.supabase.co`. Confirm its region is Singapore. Set the production Auth site URL to `https://blockf.vercel.app`, add only that origin and the Supabase callback URL to approved redirects, disable public sign-up, create the intended administrator, and add their Auth UUID to `public.admin_users` using an authenticated operator session.
 
-Create the Vercel Hobby project named `blockf`, connect `blockf.vercel.app`, select Singapore `sin1` for functions, and disable Git-based deployment in project settings as a second guard. `vercel.json` also disables automatic Git deployments. Do not enable or connect a `Preview` environment.
+Use the existing Vercel Hobby project `-block-f-stats` at the owner-provided dashboard URL. Confirm `blockf.vercel.app` is attached as its production domain, select Singapore `sin1` for functions, and disable Git-based deployment in project settings as a second guard. `vercel.json` also disables automatic Git deployments. Do not enable or connect a `Preview` environment.
 
 Keep `PRODUCTION_RELEASES_ENABLED` unset or `false` while configuring. The owner reviews the project IDs and runs `Deploy Production` manually from `main` with `operation=deploy`; the workflow checks that the actor is the repository owner and that the exact commit has a successful CI run. This manual owner action is the explicit approval for the initial release. After it succeeds, the owner sets `PRODUCTION_RELEASES_ENABLED=true` to enable automated deploys after successful main CI. The backup schedule runs unattended after its repository secrets are configured. No alternate hostname is selected.
 
@@ -23,10 +23,10 @@ Keep `PRODUCTION_RELEASES_ENABLED` unset or `false` while configuring. The owner
 
 Add these GitHub repository variables:
 
-- `SUPABASE_PROJECT_REF`: exact production Supabase reference.
-- `SUPABASE_URL`: `https://<SUPABASE_PROJECT_REF>.supabase.co`.
+- `SUPABASE_PROJECT_REF`: `hkyxytxnpvnzsjrbcqqj`.
+- `SUPABASE_URL`: `https://hkyxytxnpvnzsjrbcqqj.supabase.co`.
 - `VERCEL_ORG_ID`: Vercel account/team ID.
-- `VERCEL_PROJECT_ID`: ID for the project named `blockf` whose production alias is `blockf.vercel.app`.
+- `VERCEL_PROJECT_ID`: ID for the project named `-block-f-stats` whose production alias is `blockf.vercel.app`.
 - `PRODUCTION_RELEASES_ENABLED`: leave unset or `false` until the owner approves the first deployment; set to `true` afterward to enable routine auto-deployments.
 
 Add these GitHub repository secrets:
