@@ -1,0 +1,102 @@
+name: Weekly Production Backup
+
+on:
+  schedule:
+    - cron: "17 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install database and encryption clients
+        run: |
+          sudo apt-get update
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client-17 age
+      - name: Validate production target and credentials
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            test "${GITHUB_ACTOR,,}" = "${GITHUB_REPOSITORY_OWNER,,}"
+          fi
+          test -n "$SUPABASE_PROJECT_REF"
+          test "$SUPABASE_URL" = "https://$SUPABASE_PROJECT_REF.supabase.co"
+          test "$SUPABASE_URL" != "http://127.0.0.1:54321"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          test -n "$SUPABASE_DB_URL"
+          test -n "$BACKUP_AGE_RECIPIENT"
+          node -e '
+            const db = new URL(process.env.SUPABASE_DB_URL);
+            const ref = process.env.SUPABASE_PROJECT_REF;
+            const direct = db.hostname === `db.${ref}.supabase.co`;
+            const sessionPooler = db.hostname.endsWith(".pooler.supabase.com") &&
+              decodeURIComponent(db.username).endsWith(`.${ref}`);
+            if (!(["postgres:", "postgresql:"].includes(db.protocol)) ||
+                (!direct && !sessionPooler) || db.searchParams.get("sslmode") !== "require") {
+              throw new Error("Database URL must use the configured Supabase project and SSL.");
+            }
+          '
+      - name: Capture database and avatar objects
+        run: |
+          set -euo pipefail
+          mkdir -p backup/avatar-objects
+          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --file=backup/database.dump
+          node scripts/backup-storage.mjs backup/avatar-objects
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          root = Path("backup")
+          files = []
+          for path in sorted(root.rglob("*")):
+              if path.is_file():
+                  files.append({"path": str(path.relative_to(root)), "bytes": path.stat().st_size,
+                                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+          (root / "manifest.json").write_text(json.dumps({
+              "project_ref": os.environ["SUPABASE_PROJECT_REF"],
+              "commit": os.environ["GITHUB_SHA"], "files": files,
+          }, indent=2) + "\n")
+          PY
+          tar -czf production-backup.tar.gz backup
+          age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" \
+            --output "blockf-backup-$GITHUB_RUN_ID.tar.gz.age" production-backup.tar.gz
+          shred -u production-backup.tar.gz
+          rm -rf backup
+      - uses: actions/upload-artifact@v6
+        with:
+          name: "blockf-production-backup-${{ github.run_id }}"
+          path: blockf-backup-*.tar.gz.age
+          retention-days: 30
+          if-no-files-found: error
+

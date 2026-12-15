@@ -1,0 +1,19 @@
+# Task ledger
+
+| ID | Milestone | Owner | Depends on | Acceptance and required tests | Status |
+|---|---|---|---|---|---|
+| ASSESS-01 | Wave 0 | Lead | — | Read sources, preserve user files, create branch and ledger | VERIFIED |
+| BASE-01 | M0 | Lead / A1 | ASSESS-01 | Locked install, local server, lint and strict TypeScript | VERIFIED |
+| DB-01 | M1 | Database / A2 | BASE-01 | Fresh local reset, generated types, auth and grants tests | VERIFIED |
+| UI-01 | M4 | Public / A3 | BASE-01 | Original logo, responsive reusable UI, screenshot and keyboard checks | VERIFIED |
+| DB-02 | M2 | Database / A2 | DB-01 | pgTAP proves atomic validation and optimistic locking | VERIFIED |
+| ADMIN-01 | M2 | Admin / A5 | DB-01, DB-02 | Playwright auth, players, uploads, and match lifecycle | VERIFIED |
+| DB-03 | M3 | Database / A6 | DB-01 | Fixture-backed pgTAP assertions for statistical definitions and ranks | VERIFIED |
+| PUBLIC-01 | M5 | Public / A4 | UI-01, DB-03 | Dashboard, roster, match history/detail and filters | VERIFIED |
+| PROFILE-01 | M6 | Public / A6 | PUBLIC-01 | Four URL-backed tabs, local fixture comparisons | VERIFIED |
+| RANK-01 | M7 | Public / A4 | PUBLIC-01, DB-03 | Player and CAP rankings, stable ties | VERIFIED |
+| REPORT-01 | M7 | Admin / A5 | ADMIN-01, DB-03 | Authenticated, period-scoped, four-sheet XLSX | VERIFIED |
+| REVIEW-01 | Waves 5–6 | QA/security/visual | Integrated application | Independent reviews and verified remediation | VERIFIED |
+| RELEASE-01 | M8 | Lead / A9 | REVIEW-01 | Full suite and Vercel-compatible release/restore guides | VERIFIED |
+| INFRA-01 | Owner follow-up | Lead / A9 | RELEASE-01 | Two-environment docs, preview/autodeploy disablement, CI gate, owner-approved sole production deploy, target verification and smoke test | BLOCKED |
+| BACKUP-01 | Owner follow-up | Lead / A9 | INFRA-01 | Weekly encrypted database and Storage backup workflow; verified local restore | IN_PROGRESS (database restore verified; Storage restore pending) |

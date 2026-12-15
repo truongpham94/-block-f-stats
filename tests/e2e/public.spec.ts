@@ -1,0 +1,146 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+
+const profile = "/players/minh-hai?year=2027";
+const draft = "/matches/40000000-0000-4000-8000-000000000012";
+
+test("anonymous dashboard and directory lead to a real player profile", async ({ page }) => {
+  await page.goto("/?year=2027");
+  await expect(page.getByRole("heading", { name: "Mùa giải 2027" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vua phá lưới" })).toBeVisible();
+  await expect(page.getByText("26/02/2027", { exact: false }).first()).toBeVisible();
+
+  const navigation = page.getByRole("navigation", { name: "Điều hướng chính" });
+  await navigation.getByRole("link", { name: "Cầu thủ" }).click();
+  await expect(page.getByRole("heading", { name: "Đội hình Block F" })).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Tìm tên hoặc số áo" });
+  await search.fill("minh hai");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/q=minh\+hai/);
+  await expect(page.getByRole("link", { name: /Minh Hải/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Mạnh Messi/ })).toHaveCount(0);
+  await search.fill("16");
+  await page.getByRole("button", { name: "Tìm", exact: true }).click();
+  await page.getByRole("link", { name: /Minh Hải/ }).click();
+  await expect(page.getByRole("heading", { name: "Minh Hải", exact: true })).toBeVisible();
+});
+
+test("all player tabs, season and month are URL-backed across reloads", async ({ page }) => {
+  await page.goto(profile);
+  const tabs = page.getByRole("navigation", { name: "Thống kê cầu thủ" });
+  await expect(page.getByRole("heading", { name: "Phong độ gần đây" })).toBeVisible();
+  await page.getByLabel("Tháng", { exact: true }).selectOption("02");
+  await expect(page).toHaveURL(/month=02/);
+  await tabs.getByRole("link", { name: "Cá nhân", exact: true }).click();
+  await expect(page).toHaveURL(/tab=personal/);
+  await expect(page.getByRole("heading", { name: /Thống kê nâng cao|Hiệu suất tấn công/ }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Tháng", { exact: true })).toHaveValue("02");
+
+  await tabs.getByRole("link", { name: "Trận đấu", exact: true }).click();
+  await expect(page).toHaveURL(/tab=matches/);
+  await expect(page.getByText("26/02/2027", { exact: false }).first()).toBeVisible();
+  await page.getByText("Chi tiết", { exact: true }).first().click();
+  await expect(page.getByRole("link", { name: "Xem trận đấu", exact: false }).first()).toBeVisible();
+
+  await tabs.getByRole("link", { name: "CAP", exact: true }).click();
+  await expect(page).toHaveURL(/tab=captain/);
+  await expect(page.getByRole("heading", { name: "So sánh vai trò" })).toBeVisible();
+  await page.getByLabel("Mùa giải", { exact: true }).selectOption("2026");
+  await expect(page).toHaveURL(/year=2026/);
+  await expect(page).toHaveURL(/tab=captain/);
+});
+
+test("published match history links to both lineups and excludes drafts", async ({ page }) => {
+  await page.goto("/matches?year=2027&month=02");
+  await expect(page.getByText("26/02/2027", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("06/01/2027", { exact: false })).toHaveCount(0);
+  await page.getByRole("link", { name: /Chi tiết trận đấu/i }).first().click();
+  await expect(page.getByRole("heading", { name: "Chi tiết trận đấu" })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(2);
+  await expect(page.getByRole("row").filter({ hasText: "Minh Hải" })).toHaveCount(1);
+  await page.goto(draft);
+  await expect(page.getByText(/Không tìm thấy|Trang không tồn tại/).first()).toBeVisible();
+  await expect(page.getByText("Ghi chú quản trị thử nghiệm")).toHaveCount(0);
+  await page.goto("/matches?year=2027&month=03");
+  await expect(page.getByText("Chưa có trận đấu trong kỳ.")).toBeVisible();
+});
+
+test("both leaderboard tabs share period filters and show seeded standings", async ({ page }) => {
+  await page.goto("/leaderboards?year=2027&tab=players");
+  await expect(page.getByRole("heading", { name: "Bảng xếp hạng" })).toBeVisible();
+  const players = page.getByRole("table");
+  await expect(players.getByRole("row").filter({ hasText: "Quốc Anh" })).toContainText("8");
+  await page.getByRole("link", { name: /Đội trưởng/ }).first().click();
+  await expect(page).toHaveURL(/tab=captains/);
+  await expect(page.getByRole("table").getByRole("row").filter({ hasText: "Minh Hải" })).toBeVisible();
+  await page.getByLabel("Tháng", { exact: true }).selectOption("03");
+  await expect(page).toHaveURL(/month=03/);
+  await expect(page.getByText(/Chưa có dữ liệu|Chưa có đội trưởng/i).first()).toBeVisible();
+});
+
+test("empty periods and unknown players render friendly states", async ({ page, request }) => {
+  await page.goto("/matches?year=2027&month=12");
+  await expect(page.getByText("Chưa có trận đấu trong kỳ.")).toBeVisible();
+  const missing = await request.get("/players/does-not-exist");
+  expect(await missing.text()).toMatch(/Không tìm thấy|Trang không tồn tại/);
+  await page.goto(profile);
+  await expect(page.getByRole("heading", { name: "Minh Hải", exact: true })).toBeVisible();
+});
+
+test("public directory, fixtures and standings work with mobile assistive controls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [path, heading] of [
+    ["/players?year=2027", "Đội hình Block F"],
+    ["/matches?year=2027&month=02", "Lịch sử trận đấu"],
+    ["/matches/40000000-0000-4000-8000-000000000010", "Chi tiết trận đấu"],
+    ["/leaderboards?year=2027&tab=players", "Bảng xếp hạng"],
+    ["/leaderboards?year=2027&tab=captains", "Bảng xếp hạng"],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+  }
+});
+
+for (const width of [360, 390, 430, 768, 1440]) {
+  test(`dashboard and profile render without overflow at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 960 });
+    for (const [name, url, heading] of [
+      ["dashboard", "/?year=2027", "Mùa giải 2027"],
+      ["profile", profile, "Minh Hải"],
+    ] as const) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const navigation = page.getByRole("navigation", { name: "Điều hướng chính" });
+      if (width <= 430) await expect(navigation).toBeInViewport();
+      for (const link of await navigation.getByRole("link").all()) {
+        expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      const file = `${name}-${width}.png`;
+      const path = info.outputPath(file);
+      await page.screenshot({ path, fullPage: true, animations: "disabled" });
+      await info.attach(file, { path, contentType: "image/png" });
+      if (process.env.CAPTURE_RELEASE_VISUALS === "1") {
+        await mkdir("docs/execution/visuals", { recursive: true });
+        await page.screenshot({ path: `docs/execution/visuals/${file}`, fullPage: true, animations: "disabled" });
+      }
+      if (width === 390 || width === 1440) {
+        const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        const failures = results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }));
+        expect(failures).toEqual([]);
+      }
+    }
+    if (width === 390) {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: /Đến nội dung chính|Bỏ qua/i }).first()).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#main-content")).toBeFocused();
+    }
+  });
+}
