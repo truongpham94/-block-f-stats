@@ -1,0 +1,138 @@
+name: Deploy Production
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Release new main commit or roll back to the previous production deployment
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+  deployments: write
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       vars.PRODUCTION_RELEASES_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      RELEASE_OPERATION: ${{ github.event_name == 'workflow_dispatch' && inputs.operation || 'deploy' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Require successful CI for manually selected release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=100" \
+            --jq "[.workflow_runs[] | select(.head_sha == \"$GITHUB_SHA\" and .conclusion == \"success\")] | length")"
+          test "$count" -gt 0
+          GITHUB_ACTOR="$GITHUB_ACTOR" GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" \
+            node -e 'if (process.env.GITHUB_ACTOR.toLowerCase() !== process.env.GITHUB_REPOSITORY_OWNER.toLowerCase()) process.exit(1)'
+      - name: Verify production target and credentials
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_PROJECT_REF"
+          test "$SUPABASE_URL" = "https://$SUPABASE_PROJECT_REF.supabase.co"
+          test "$SUPABASE_URL" != "http://127.0.0.1:54321"
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          test -n "$SUPABASE_DB_PASSWORD"
+          test -n "$VERCEL_TOKEN"
+          test -n "$VERCEL_ORG_ID"
+          test -n "$VERCEL_PROJECT_ID"
+          project="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID")"
+          node -e 'const p=JSON.parse(process.argv[1]); if(p.id!==process.env.VERCEL_PROJECT_ID || p.name!=="blockf") process.exit(1);' "$project"
+          domains="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID/domains?teamId=$VERCEL_ORG_ID")"
+          node -e 'const d=JSON.parse(process.argv[1]); if(!d.domains?.some(x=>x.name==="blockf.vercel.app")) process.exit(1);' "$domains"
+      - name: Apply reviewed compatible database migrations
+        if: env.RELEASE_OPERATION != 'rollback'
+        run: |
+          set -euo pipefail
+          pnpm exec supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --dry-run --yes
+          pnpm exec supabase db push --remote="$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
+      - name: Build the Vercel production output
+        if: env.RELEASE_OPERATION != 'rollback'
+        run: |
+          set -euo pipefail
+          pnpm exec vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          pnpm exec vercel build --prod
+      - name: Deploy once through the Vercel CLI
+        if: env.RELEASE_OPERATION != 'rollback'
+        id: deploy
+        run: |
+          set -euo pipefail
+          url="$(pnpm exec vercel deploy --prebuilt --prod --yes)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Roll back to the previous production deployment
+        if: env.RELEASE_OPERATION == 'rollback'
+        run: pnpm exec vercel rollback --non-interactive --token="$VERCEL_TOKEN"
+      - name: Verify production smoke tests
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          for path in / /players /matches /leaderboards /admin/login; do
+            target="${DEPLOYMENT_URL:-https://blockf.vercel.app}$path"
+            code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$target")"
+            test "$code" -ge 200
+            test "$code" -lt 400
+          done
+          if [ -n "$DEPLOYMENT_URL" ]; then
+            curl --fail --silent --show-error "$DEPLOYMENT_URL/" -o /dev/null
+          fi
+          curl --fail --silent --show-error https://blockf.vercel.app/ -o /dev/null
+      - name: Record release evidence
+        if: always()
+        run: |
+          {
+            echo "### Production deployment"
+            echo
+            echo "- Operation: \`$RELEASE_OPERATION\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Workflow result: \`$GITHUB_JOB\`"
+            echo "- Deployment: \`${{ steps.deploy.outputs.url || 'previous production deployment' }}\`"
+            echo "- Target: \`https://blockf.vercel.app\`"
+            echo "- Database migrations run before application deployment."
+          } >> "$GITHUB_STEP_SUMMARY"
+

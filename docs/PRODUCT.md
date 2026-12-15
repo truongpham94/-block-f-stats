@@ -1,0 +1,34 @@
+# Product requirements — Elite Football V4 Premium
+
+A Vietnamese mobile-first public football club website for about 30 members. Each session has one match, two dynamically assigned teams (red and blue), normally seven players per side. Public visitors do not sign in. Admins maintain data manually. The official logo and HTML reference are in `reference/`.
+
+## Screen inventory
+
+| Screen/state | Route | Requirements |
+|---|---|---|
+| Club dashboard | / | Club header, season overview, latest result, goals and assists podium top 3 plus ranks 4–5, CAP highlights, roster grouped by position |
+| Players | /players | Search name/number, filter position, clickable player cards |
+| Profile overview | /players/[slug]?tab=overview | Hero, season metrics, G+A, recent form, trend, CAP summary, latest match |
+| Profile individual | ?tab=personal | Goals, assists, per-match averages, scoring frequency, braces, hat-tricks, discipline, W/D/L |
+| Profile matches | ?tab=matches | All appearances, filter outcome/CAP, expand match details and lineups |
+| Profile CAP | ?tab=captain | W/D/L, win rate, points, PPG, goals for/against, goal difference, personal contribution, CAP vs non-CAP, history |
+| Matches | /matches | Latest first, date filters, score cards |
+| Match details | /matches/[id] | Score, both captains, both lineups, individual statistics |
+| Player leaderboard | /leaderboards?tab=players | Sort goals, assists, appearances, cards; season/month filter |
+| CAP leaderboard | /leaderboards?tab=captains | Appearances as CAP, W/D/L, win rate |
+| Admin login | /admin/login | Email/password, no public registration |
+| Admin dashboard | /admin | Quick links, totals |
+| Manage players | /admin/players | Create/edit, avatar, activate/deactivate |
+| Manage matches | /admin/matches | List, draft/published, edit/delete confirmation |
+| New match | /admin/matches/new | Date, team selection, captains, score, stats, validation |
+| Edit match | /admin/matches/[id]/edit | Reuse create form, prefilled, atomic update |
+| Reports | /admin/reports | Season/month, authenticated XLSX download; CSV optional |
+
+## Rules
+- Only published matches contribute to statistics. Count appearances even with zero goals. Players cannot appear twice in one match; captain must be a participant on that team. Nonnegative integer statistics. Final score equals credited goals plus opponent own goals; own goals do not count as personal goals. Assists cannot exceed team credited goals (assuming at most one assist per goal).
+- Win rate = wins / appearances; CAP win rate = wins as CAP / CAP appearances; no denominator => display em dash. CAP points = 3W+D; PPG = points/CAP appearances. G+A = goals+assists; contribution = G+A / team goals across appearances. Never infer xG from goals alone.
+- Proposed defaults to confirm: calendar-year seasons, CAP dashboard eligibility at least 3 CAP matches in selected period, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
+- All period filters use match date (Asia/Ho_Chi_Minh calendar date). Profile and leaderboards must agree. Empty/loading/error states in Vietnamese. Match edits invalidate relevant reads. No payments, attendance, fixed clubs, or native app in MVP.
+
+## UI
+Use actual logo, Emerald #093D2D, Champagne Gold #D4B568, off-white #F3F4EF, ink #172D24, red #C82C37 and blue #2863D2. Serif display heading plus Vietnamese-compatible sans-serif body. Use original HTML and screenshots as visual baseline; avoid copying localStorage/mock auth into production. Fixed mobile bottom navigation with safe area; 44px touch targets; desktop responsive. Use real data, avatar initials as fallback.
