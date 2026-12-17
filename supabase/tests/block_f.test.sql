@@ -225,7 +225,7 @@ select results_eq($$select a.goals_rank, a.captain_rank, a.captain_highlight_ran
   'equal primary metrics share rank in both leaderboards');
 select results_eq($$select a.captain_rank, a.captain_highlight_rank
     from public.stats_players('2038-01-01','2038-12-31') a where a.slug = 'fixture-c'$$,
-  $$values (3::bigint, null::bigint)$$, 'CAP dashboard requires three appearances');
+  $values (3::bigint, 3::bigint)$, 'CAP dashboard includes captains with one appearance');
 select results_eq($$select a.is_active, a.appearances, a.assists
     from public.stats_players('2038-01-01','2038-12-31') a where a.slug = 'fixture-c'$$,
   $$values (false, 4::bigint, 2::bigint)$$, 'inactive players retain published historical statistics');

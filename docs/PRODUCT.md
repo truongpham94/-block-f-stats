@@ -27,7 +27,8 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 ## Rules
 - Only published matches contribute to statistics. Count appearances even with zero goals. Players cannot appear twice in one match; captain must be a participant on that team. Nonnegative integer statistics. Final score equals credited goals plus opponent own goals; own goals do not count as personal goals. Assists cannot exceed team credited goals (assuming at most one assist per goal).
 - Win rate = wins / appearances; CAP win rate = wins as CAP / CAP appearances; no denominator => display em dash. CAP points = 3W+D; PPG = points/CAP appearances. G+A = goals+assists; contribution = G+A / team goals across appearances. Never infer xG from goals alone.
-- Proposed defaults to confirm: calendar-year seasons, CAP dashboard eligibility at least 3 CAP matches in selected period, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
+- Proposed defaults to confirm: calendar-year seasons, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
+- CAP statistics and highlights include every captain with at least one CAP appearance in the selected period.
 - Guest players are explicitly tagged in Admin, roster, player profiles, lineups, leaderboards and exports. The guest marker does not change match statistics; guest players remain excluded from the active club-member count.
 - All period filters use match date (Asia/Ho_Chi_Minh calendar date). Profile and leaderboards must agree. Empty/loading/error states in Vietnamese. Match edits invalidate relevant reads. No payments, attendance, fixed clubs, or native app in MVP.
 

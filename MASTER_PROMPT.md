@@ -518,7 +518,7 @@ Use the following defaults for autonomous implementation:
 - At most one credited assist per goal.
 - Only published matches contribute to statistics.
 - Inactive players retain historical statistics.
-- CAP dashboard eligibility requires at least three CAP appearances in the selected period.
+- CAP statistics and dashboard highlights include every captain with at least one CAP appearance in the selected period.
 - CAP points use the 3-1-0 system.
 - Equal primary leaderboard metrics share a rank.
 - Zero-denominator rates display an em dash.
