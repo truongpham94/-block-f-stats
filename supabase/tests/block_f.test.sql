@@ -30,6 +30,7 @@ select set_config('block_f.match_1', '{
 set local role anon;
 select ok(not has_function_privilege('public.save_match(jsonb,integer)', 'execute'), 'anonymous cannot call save');
 select ok(not has_function_privilege('public.delete_match(uuid,integer)', 'execute'), 'anonymous cannot call delete');
+select ok(not has_function_privilege('public.replace_demo_dataset_with_roster(jsonb)', 'execute'), 'anonymous cannot replace the demo dataset');
 select ok(not has_function_privilege('public.save_player(jsonb,integer)', 'execute'), 'anonymous cannot call player save');
 select ok(not has_function_privilege('public.report_snapshot(date,date)', 'execute'), 'anonymous cannot export reports');
 select ok(not has_table_privilege('public.match_notes', 'select'), 'anonymous cannot read match notes');
@@ -46,6 +47,8 @@ select throws_ok($$select public.save_match(current_setting('block_f.match_1')::
   '42501', 'admin_required', 'authenticated non-admin cannot use match RPC');
 select throws_ok($$select public.delete_match('a4000000-0000-4000-8000-000000000001', 1)$$,
   '42501', 'admin_required', 'authenticated non-admin cannot delete matches');
+select throws_ok($$select public.replace_demo_dataset_with_roster('[]'::jsonb)$$,
+  '42501', 'admin_required', 'authenticated non-admin cannot replace the demo dataset');
 select throws_ok($$select public.save_player('{}'::jsonb)$$,
   '42501', 'admin_required', 'authenticated non-admin cannot save players');
 select throws_ok($$select public.report_snapshot('2038-01-01', '2038-12-31')$$,
@@ -59,6 +62,8 @@ select is((select count(*) from public.match_notes), 0::bigint, 'ordinary authen
 
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select is(public.is_admin(), true, 'registered administrator is verified');
+select throws_ok($$select * from public.replace_demo_dataset_with_roster('[]'::jsonb)$$,
+  '22023', 'invalid_roster', 'dataset replacement rejects an incomplete roster before touching data');
 select is(public.save_match(current_setting('block_f.match_1')::jsonb),
   'a4000000-0000-4000-8000-000000000001'::uuid, 'admin creates match through the RPC');
 select is(public.save_match(current_setting('block_f.match_1')::jsonb),

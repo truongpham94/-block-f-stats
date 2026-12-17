@@ -17,3 +17,4 @@
 | RELEASE-01 | M8 | Lead / A9 | REVIEW-01 | Full suite and Vercel-compatible release/restore guides | VERIFIED |
 | INFRA-01 | Owner follow-up | Lead / A9 | RELEASE-01 | Two-environment docs, preview/autodeploy disablement, CI gate, owner-approved sole production deploy, target verification and smoke test | BLOCKED |
 | BACKUP-01 | Owner follow-up | Lead / A9 | INFRA-01 | Weekly encrypted database and Storage backup workflow; verified local restore | IN_PROGRESS (database restore verified; Storage restore pending) |
+| DATA-01 | Production data | Lead | CI and production migration | Replace the exact 30-player/52-match demo dataset with the 25 owner-supplied players and portraits; keep admin Auth membership; verify zero matches and all 25 portraits | IMPLEMENTED; production pending merged migration |
