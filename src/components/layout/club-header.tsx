@@ -11,9 +11,7 @@ export function ClubHeader({ members, children, homeHref = "/" }: { members?: nu
           <div className="grow">
             <p className="eyebrow gold">Football · Friends · Family</p>
             <span className="brand-name">BLOCK F FC</span>
-            <p className="muted">
-              Elite Football{members !== undefined && ` · ${members} thành viên`}
-            </p>
+            {members !== undefined && <p className="muted">{members} thành viên</p>}
           </div>
         </Link>
         <Link className="button" href="/admin">Quản trị</Link>

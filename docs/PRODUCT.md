@@ -1,4 +1,4 @@
-# Product requirements — Elite Football V4 Premium
+# Product requirements — Block F Stats
 
 A Vietnamese mobile-first public football club website for about 30 members. Each session has one match, two dynamically assigned teams (red and blue), normally seven players per side. Public visitors do not sign in. Admins maintain data manually. The official logo and HTML reference are in `reference/`.
 
@@ -32,4 +32,4 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 - All period filters use match date (Asia/Ho_Chi_Minh calendar date). Profile and leaderboards must agree. Empty/loading/error states in Vietnamese. Match edits invalidate relevant reads. No payments, attendance, fixed clubs, or native app in MVP.
 
 ## UI
-Use actual logo, Emerald #093D2D, Champagne Gold #D4B568, off-white #F3F4EF, ink #172D24, red #C82C37 and blue #2863D2. Serif display heading plus Vietnamese-compatible sans-serif body. Use original HTML and screenshots as visual baseline; avoid copying localStorage/mock auth into production. Fixed mobile bottom navigation with safe area; 44px touch targets; desktop responsive. Use real data, avatar initials as fallback.
+Use the official Block F logo, Emerald #093D2D, Champagne Gold #D4B568, off-white #F3F4EF, ink #172D24, red #C82C37 and blue #2863D2. Serif display heading plus Vietnamese-compatible sans-serif body. Treat files in `docs/reference/` as historical assets, not active product or styling requirements; avoid copying localStorage/mock auth into production. Fixed mobile bottom navigation with safe area; 44px touch targets; desktop responsive. Use real data, avatar initials as fallback. Do not display unrelated style or product branding.

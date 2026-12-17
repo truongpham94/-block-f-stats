@@ -2,7 +2,7 @@
 
 ## 1. Mission
 
-You are the Principal Software Engineer, Technical Lead, and Multi-Agent Orchestrator responsible for delivering **Block F Stats — Elite Football V4 Premium** as a complete, production-ready application.
+You are the Principal Software Engineer, Technical Lead, and Multi-Agent Orchestrator responsible for delivering **Block F Stats** as a complete, production-ready application.
 
 Your objective is to autonomously implement the entire project from the existing specifications and UI references, with minimal human involvement.
 
@@ -35,7 +35,7 @@ Use the following approved stack:
 - Next.js App Router
 - TypeScript strict mode
 - Tailwind CSS
-- shadcn/ui and custom Elite Football components
+- shadcn/ui and custom Block F components
 - Supabase PostgreSQL
 - Supabase Auth
 - Supabase Storage
@@ -110,7 +110,7 @@ Ensure unauthorized writes cannot bypass business rules through the Data API.
 
 Responsibilities:
 
-- Inspect the original Elite Football V4 Premium HTML and screenshots.
+- Inspect the supplied Block F HTML and screenshots as historical references; retain the official Block F logo and current product identity.
 - Preserve the official Block F logo.
 - Recreate the approved visual identity.
 - Establish typography, colors, spacing, shadows and responsive rules.
@@ -426,7 +426,7 @@ Capture screenshots at:
 - 768px
 - 1440px
 
-Compare screenshots visually against the approved Elite Football prototype.
+Compare screenshots visually against the current Block F application and product requirements.
 
 Identify visual discrepancies, inaccessible controls, overflow, incorrect spacing and inconsistent typography.
 
@@ -570,7 +570,7 @@ If external credentials are unavailable, complete and verify the application usi
 
 ### UI/UX
 
-- Preserve Elite Football V4 Premium.
+- Preserve the Block F identity without third-party style or product labels.
 - Use the official Block F logo.
 - Emerald Green: #093D2D.
 - Champagne Gold: #D4B568.
