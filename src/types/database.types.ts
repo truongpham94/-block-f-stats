@@ -201,7 +201,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "delete_match":
+            "cleanup_replaced_demo_metadata":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "deleted_creation_receipts": number,"deleted_seasons": number
+            }[]
+                           },
+"delete_match":
 { Args: { "expected_version": number,"match_id": string }; Returns: boolean
                            },
 "is_admin":
