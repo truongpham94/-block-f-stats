@@ -207,6 +207,11 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"replace_demo_dataset_with_roster":
+{ Args: { "roster": Json }; Returns: {
+              "deleted_matches": number,"deleted_players": number,"inserted_players": number
+            }[]
+                           },
 "report_snapshot":
 { Args: { "from_date": string,"to_date": string }; Returns: Json
                            },
