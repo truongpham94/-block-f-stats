@@ -151,9 +151,8 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   const exportedGuest = players?.getRows(2, Math.max(0, (players.rowCount ?? 1) - 1))
     .find((row) => row.getCell(1).value === editedName);
   expect(exportedGuest?.getCell(2).value).toBe("Vãng lai");
-  const formulaLikeRow = players?.findRow(
-    players.getColumn(1).values.findIndex((value) => value === editedName),
-  );
+  const formulaLikeRowIndex = players?.getColumn(1).values.findIndex((value) => value === editedName) ?? -1;
+  const formulaLikeRow = formulaLikeRowIndex > 0 ? players?.getRow(formulaLikeRowIndex) : undefined;
   expect(formulaLikeRow?.getCell(1).value).toBe(editedName);
   expect(formulaLikeRow?.getCell(1).type).toBe(ExcelJS.ValueType.String);
 });
