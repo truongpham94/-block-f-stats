@@ -95,6 +95,11 @@ export function PlayerForm({ values, hasAvatar }: { values: PlayerFormValues; ha
         <input {...register("active")} type="checkbox" />
         Đang hoạt động
       </label>
+      <label className={styles.toggle}>
+        <input {...register("guest")} type="checkbox" />
+        Cầu thủ vãng lai
+      </label>
+      <p className={styles.hint}>Đánh dấu khách mời thi đấu, không thuộc đội hình chính thức của CLB.</p>
       {errors.root?.message && <p className={styles.error} role="alert">{errors.root.message}</p>}
       <div className={styles.row}>
         <button type="submit" className={styles.primary} disabled={pending}>{pending ? "Đang lưu…" : "Lưu cầu thủ"}</button>

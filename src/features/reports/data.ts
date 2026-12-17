@@ -77,10 +77,21 @@ const snapshotSchema = z.object({
   appearances: z.array(appearanceRow),
 });
 
-export type ReportData = z.infer<typeof snapshotSchema>;
+type ReportSnapshot = z.infer<typeof snapshotSchema>;
+export type ReportData = Omit<ReportSnapshot, "players"> & {
+  players: (ReportSnapshot["players"][number] & { is_guest: boolean })[];
+};
 
 export async function getReportData(client: Awaited<ReturnType<typeof createClient>>, period: Period): Promise<ReportData> {
   const { data, error } = await client.rpc("report_snapshot", { from_date: period.from, to_date: period.to });
   if (error) throw new Error("Report snapshot could not be loaded");
-  return snapshotSchema.parse(data);
+  const snapshot = snapshotSchema.parse(data);
+  const { data: tags, error: tagError } = await client.from("players")
+    .select("id,is_guest").in("id", snapshot.players.map(({ player_id }) => player_id));
+  if (tagError) throw new Error("Player tags could not be loaded for the report");
+  const guestById = new Map(tags.map(({ id, is_guest }) => [id, is_guest]));
+  return {
+    ...snapshot,
+    players: snapshot.players.map((player) => ({ ...player, is_guest: guestById.get(player.player_id) ?? false })),
+  };
 }

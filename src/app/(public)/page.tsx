@@ -52,7 +52,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <div key={metric}>
                 <SectionHeading title={title} href={queryHref("/leaderboards", { ...params, tab: "players", metric })} />
                 <LeaderboardPodium unit={label} href={playerHref} players={podium.map(({ player, rank }) => ({
-                  slug: player.slug, name: player.name, value: player[metric], rank, avatar: avatarUrl(client, player.avatar_path),
+                  slug: player.slug, name: player.name, value: player[metric], rank, avatar: avatarUrl(client, player.avatar_path), is_guest: player.is_guest,
                 }))} />
               </div>
             );

@@ -46,19 +46,20 @@ export async function buildReportWorkbook(data: ReportData, period: Period) {
   workbook.title = period.month ? `Báo cáo Block F · ${period.month}/${period.year}` : `Báo cáo Block F · ${period.year}`;
 
   const names = new Map(data.players.map(({ player_id, name }) => [player_id, name]));
+  const guestIds = new Set(data.players.filter(({ is_guest }) => is_guest).map(({ player_id }) => player_id));
 
   const players = addSheet(workbook, "Cầu thủ", [
-    "Cầu thủ", "Số áo", "Vị trí", "Trạng thái", "Trận", "Bàn", "Kiến tạo", "G+A", "Đóng góp", "Bàn/trận",
+    "Cầu thủ", "Phân loại", "Số áo", "Vị trí", "Trạng thái", "Trận", "Bàn", "Kiến tạo", "G+A", "Đóng góp", "Bàn/trận",
     "KT/trận", "Thắng", "Hòa", "Thua", "Tỷ lệ thắng", "Trận ghi bàn", "Tỷ lệ ghi bàn", "Cú đúp trở lên",
     "Hat-trick trở lên", "Thẻ vàng", "Thẻ đỏ",
   ], data.players.map((player) => [
-    player.name, player.jersey_number, player.position ? positions[player.position] : null,
+    player.name, player.is_guest ? "Vãng lai" : "Thành viên", player.jersey_number, player.position ? positions[player.position] : null,
     player.is_active ? "Hoạt động" : "Đã ngừng", player.appearances, player.goals, player.assists, player.goal_contribution,
     player.contribution_rate ?? "—", player.goals_per_match ?? "—", player.assists_per_match ?? "—", player.wins, player.draws, player.losses,
     player.win_rate ?? "—", player.scoring_matches, player.scoring_rate ?? "—", player.braces, player.hat_tricks, player.yellow_cards, player.red_cards,
   ]));
-  for (const index of [9, 15, 17]) players.getColumn(index).numFmt = "0.0%";
-  for (const index of [10, 11]) players.getColumn(index).numFmt = "0.00";
+  for (const index of [10, 16, 18]) players.getColumn(index).numFmt = "0.0%";
+  for (const index of [11, 12]) players.getColumn(index).numFmt = "0.00";
 
   const captains = addSheet(workbook, "Đội trưởng", [
     "Cầu thủ", "Hạng", "Trận làm CAP", "Thắng", "Hòa", "Thua", "Tỷ lệ thắng", "Điểm CAP", "Điểm/trận",
@@ -81,9 +82,10 @@ export async function buildReportWorkbook(data: ReportData, period: Period) {
   ]));
 
   addSheet(workbook, "Tham gia", [
-    "Cầu thủ", "Ngày thi đấu", "Đội", "Tỷ số đội", "Tỷ số đối thủ", "Đội trưởng", "Kết quả", "Bàn", "Kiến tạo", "Thẻ vàng", "Thẻ đỏ", "Mã trận",
+    "Cầu thủ", "Phân loại", "Ngày thi đấu", "Đội", "Tỷ số đội", "Tỷ số đối thủ", "Đội trưởng", "Kết quả", "Bàn", "Kiến tạo", "Thẻ vàng", "Thẻ đỏ", "Mã trận",
   ], data.appearances.map((row) => [
-    names.get(row.player_id) ?? "", row.played_on, `Đội ${colors[row.team_color]}`, row.team_score, row.opponent_score,
+    names.get(row.player_id) ?? "", guestIds.has(row.player_id) ? "Vãng lai" : "Thành viên", row.played_on,
+    `Đội ${colors[row.team_color]}`, row.team_score, row.opponent_score,
     row.is_captain ? "Có" : "Không", outcomeLabels[row.outcome], row.goals, row.assists, row.yellow_cards, row.red_cards, row.match_id,
   ]));
 

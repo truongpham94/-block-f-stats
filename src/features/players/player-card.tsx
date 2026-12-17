@@ -9,6 +9,7 @@ type RosterPlayer = {
   jersey_number: number | null;
   position: Position | null;
   is_active: boolean;
+  is_guest: boolean;
   avatar: string | null;
   goals?: number;
 };
@@ -23,6 +24,7 @@ export function PlayerCard({ player, href }: { player: RosterPlayer; href: strin
     <Link href={href} className="tile player-card">
       <Avatar name={player.name} src={player.avatar} size={52} />
       <b>{player.name}</b>
+      {player.is_guest && <span className="guest-badge">Vãng lai</span>}
       {detail && <small>{detail}</small>}
     </Link>
   );

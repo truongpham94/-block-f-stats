@@ -45,7 +45,8 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
               options={Object.entries(playerMetrics).map(([value, detail]) => ({ value, label: detail.label }))} />
             {(metric === "goals" || metric === "assists") && leaders.length > 0 && (
               <LeaderboardPodium unit={sort.label} href={href} players={podium.map(({ player, rank }) => ({
-                slug: player.slug, name: player.name, value: player[sort.value], rank, avatar: avatarUrl(client, player.avatar_path),
+                slug: player.slug, name: player.name, value: player[sort.value], rank,
+                avatar: avatarUrl(client, player.avatar_path), is_guest: player.is_guest,
               }))} />
             )}
           </>
@@ -78,7 +79,7 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
               <tbody>
                 {leaders.map(({ player, rank }) => (
                   <tr key={player.player_id}>
-                    <td><Link href={href(player.slug)}><span>{rank}. {player.name}</span></Link></td>
+                    <td><Link href={href(player.slug)}><span>{rank}. {player.name} {player.is_guest && <span className="guest-badge">Vãng lai</span>}</span></Link></td>
                     {tab === "players" ? (
                       <>
                         <td>{player.appearances}</td><td>{player.goals}</td><td>{player.assists}</td>

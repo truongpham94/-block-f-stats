@@ -17,13 +17,13 @@ type NullablePlayerStatsField =
   | "captain_rank" | "captain_highlight_rank";
 type PlayerStats = {
   [Field in keyof PlayerStatsResult]: Field extends NullablePlayerStatsField ? PlayerStatsResult[Field] | null : PlayerStatsResult[Field];
-};
+} & { is_guest: boolean };
 type MatchStatus = Database["public"]["Enums"]["match_status"];
 
 export type { PlayerStats };
 
-const teamFields = "id,color,score,own_goals_received,captain:players!match_teams_captain_id_fkey(slug,name)" as const;
-const lineupFields = "player_id,goals,assists,yellow_cards,red_cards,player:players!match_players_player_id_fkey(name,slug,jersey_number)" as const;
+const teamFields = "id,color,score,own_goals_received,captain:players!match_teams_captain_id_fkey(slug,name,is_guest)" as const;
+const lineupFields = "player_id,goals,assists,yellow_cards,red_cards,player:players!match_players_player_id_fkey(name,slug,jersey_number,is_guest)" as const;
 const publicMatchFields = `id,played_on,venue,teams:match_teams(${teamFields})` as const;
 const publicMatchDetailFields =
   `id,played_on,venue,teams:match_teams(${teamFields},lineup:match_players!match_players_match_team_id_match_id_fkey(${lineupFields}))` as const;
@@ -37,7 +37,7 @@ export type MatchSummary = {
     color: TeamColor;
     score: number;
     own_goals_received: number;
-    captain: { slug: string; name: string } | null;
+    captain: { slug: string; name: string; is_guest: boolean } | null;
   }[];
 };
 
@@ -47,7 +47,7 @@ type LineupPlayer = {
   assists: number;
   yellow_cards: number;
   red_cards: number;
-  player: { name: string; slug: string; jersey_number: number | null } | null;
+  player: { name: string; slug: string; jersey_number: number | null; is_guest: boolean } | null;
 };
 
 export type MatchDetail = Omit<MatchSummary, "teams"> & {
@@ -62,7 +62,8 @@ export function avatarUrl(client: Client, path: string | null) {
 }
 
 export async function activeMembers(client: Client) {
-  const { count, error } = await client.from("players").select("id", { count: "exact", head: true }).eq("is_active", true);
+  const { count, error } = await client.from("players").select("id", { count: "exact", head: true })
+    .eq("is_active", true).eq("is_guest", false);
   if (error) throw error;
   return count ?? 0;
 }
@@ -70,7 +71,10 @@ export async function activeMembers(client: Client) {
 export async function playerStats(client: Client, period: Range): Promise<PlayerStats[]> {
   const { data, error } = await client.rpc("stats_players", { from_date: period.from, to_date: period.to });
   if (error) throw error;
-  return data;
+  const { data: tags, error: tagError } = await client.from("players").select("id,is_guest").in("id", data.map(({ player_id }) => player_id));
+  if (tagError) throw tagError;
+  const guestById = new Map(tags.map(({ id, is_guest }) => [id, is_guest]));
+  return data.map((player) => ({ ...player, is_guest: guestById.get(player.player_id) ?? false }));
 }
 
 export async function clubStats(client: Client, period: Range) {

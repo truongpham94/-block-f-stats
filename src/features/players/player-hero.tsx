@@ -18,6 +18,7 @@ export function PlayerHero({ player, avatar }: { player: PlayerStats; avatar: st
         <div className="grow">
           {details && <p className="eyebrow gold">{details}</p>}
           <h2>{player.name}</h2>
+          {player.is_guest && <span className="guest-badge">Vãng lai</span>}
           <small>BLOCK F FOOTBALL CLUB</small>
           {player.goals > 0 && player.goals_rank !== null && (
             <p className="eyebrow gold hero-rank">Hạng {player.goals_rank} ghi bàn trong kỳ</p>
