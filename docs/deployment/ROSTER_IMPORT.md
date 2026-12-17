@@ -28,13 +28,6 @@ Then apply explicitly:
 node --env-file=.env.demo-production scripts/replace-production-roster.mjs --apply
 ```
 
-The production replacement completed on 2026-12-17. Verification found 25 real players, 25 attached portraits, zero matches, and confirmed the signed-in account still has admin membership. Old demo avatar objects were removed after their database references were cleared. A follow-up guarded cleanup is prepared to remove empty 2025/2026 demo seasons and the extra draft's private creation receipt after confirming the production database contains exactly those 25 new player IDs and no matches. Run its dry check, then apply after the cleanup migration deploys:
-
-```sh
-node scripts/cleanup-production-demo-metadata.mjs
-node --env-file=.env.demo-production scripts/cleanup-production-demo-metadata.mjs --apply
-```
-
-The admin Auth account is retained. The replacement script rejects reruns because the expected demo data no longer exists.
+The production replacement and metadata cleanup completed on 2026-12-17. Verification found 25 real players, 25 attached portraits, zero matches, zero demo player/match IDs, and confirmed the signed-in account still has admin membership. The cleanup removed two empty demo seasons and the extra draft's private creation receipt. Old demo avatar objects were removed after their database references were cleared. The admin Auth account was retained. The replacement script rejects reruns because the expected demo data no longer exists.
 
 The migration and script must be reviewed and pass CI before production use. The import is not run by CI and never uses the service-role key. If an upload fails before the database RPC, the database remains unchanged; any already-uploaded new images are harmless unreferenced objects and can be removed after checking the Storage bucket.
