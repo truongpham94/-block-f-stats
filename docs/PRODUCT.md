@@ -18,7 +18,7 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 | CAP leaderboard | /leaderboards?tab=captains | Appearances as CAP, W/D/L, win rate |
 | Admin login | /admin/login | Email/password, no public registration |
 | Admin dashboard | /admin | Quick links, totals |
-| Manage players | /admin/players | Create/edit, avatar, activate/deactivate |
+| Manage players | /admin/players | Create/edit, avatar, activate/deactivate, mark guest players |
 | Manage matches | /admin/matches | List, draft/published, edit/delete confirmation |
 | New match | /admin/matches/new | Date, team selection, captains, score, stats, validation |
 | Edit match | /admin/matches/[id]/edit | Reuse create form, prefilled, atomic update |
@@ -28,6 +28,7 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 - Only published matches contribute to statistics. Count appearances even with zero goals. Players cannot appear twice in one match; captain must be a participant on that team. Nonnegative integer statistics. Final score equals credited goals plus opponent own goals; own goals do not count as personal goals. Assists cannot exceed team credited goals (assuming at most one assist per goal).
 - Win rate = wins / appearances; CAP win rate = wins as CAP / CAP appearances; no denominator => display em dash. CAP points = 3W+D; PPG = points/CAP appearances. G+A = goals+assists; contribution = G+A / team goals across appearances. Never infer xG from goals alone.
 - Proposed defaults to confirm: calendar-year seasons, CAP dashboard eligibility at least 3 CAP matches in selected period, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
+- Guest players are explicitly tagged in Admin, roster, player profiles, lineups, leaderboards and exports. The guest marker does not change match statistics; guest players remain excluded from the active club-member count.
 - All period filters use match date (Asia/Ho_Chi_Minh calendar date). Profile and leaderboards must agree. Empty/loading/error states in Vietnamese. Match edits invalidate relevant reads. No payments, attendance, fixed clubs, or native app in MVP.
 
 ## UI

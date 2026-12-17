@@ -19,13 +19,13 @@ export function MatchScoreCard({ match, href }: { match: MatchSummary; href?: st
         <div className="team red">
           <span className="team-marker" aria-hidden="true" />
           <b>{teamNames.red}</b>
-          {red?.captain && <><br /><small>CAP {red.captain.name}</small></>}
+          {red?.captain && <><br /><small>CAP {red.captain.name} {red.captain.is_guest && <span className="guest-badge">Vãng lai</span>}</small></>}
         </div>
         <MatchScore left={red?.score} right={blue?.score} />
         <div className="team blue">
           <span className="team-marker" aria-hidden="true" />
           <b>{teamNames.blue}</b>
-          {blue?.captain && <><br /><small>CAP {blue.captain.name}</small></>}
+          {blue?.captain && <><br /><small>CAP {blue.captain.name} {blue.captain.is_guest && <span className="guest-badge">Vãng lai</span>}</small></>}
         </div>
       </div>
     </>

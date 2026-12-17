@@ -444,6 +444,11 @@
   font-weight: 700;
 }
 
+.guestBadge {
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+
 .published {
   background: #e2f1e3;
   color: var(--admin-green);

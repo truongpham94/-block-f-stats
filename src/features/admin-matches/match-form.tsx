@@ -16,6 +16,7 @@ export type RosterPlayer = {
   jersey_number: number | null;
   position: keyof typeof positions | null;
   is_active: boolean;
+  is_guest: boolean;
 };
 
 const teamColors = ["red", "blue"] as const;
@@ -114,11 +115,11 @@ export function MatchForm({ values, roster }: { values: MatchFormValues; roster:
         <legend>Chia đội</legend>
         {roster.length ? (
           <ul className={styles.list}>
-            {roster.map(({ id, name, jersey_number, position, is_active }) => (
+            {roster.map(({ id, name, jersey_number, position, is_active, is_guest }) => (
               <li key={id} className={`${styles.listItem} ${styles.assignment}`}>
                 <div className={styles.grow}>
                   <label className={styles.field} htmlFor={`team-assignment-${id}`}>{name}</label>
-                  <div className={styles.muted}>{[jersey_number === null ? "" : `#${jersey_number}`, position ? positions[position] : "", !is_active && "Đã ngừng hoạt động"].filter(Boolean).join(" · ")}</div>
+                  <div className={styles.muted}>{[jersey_number === null ? "" : `#${jersey_number}`, position ? positions[position] : "", is_guest && "Vãng lai", !is_active && "Đã ngừng hoạt động"].filter(Boolean).join(" · ")}</div>
                 </div>
                 <select id={`team-assignment-${id}`} value={assignments.get(id) ?? ""} onChange={(event) => assignPlayer(id, event.target.value)}>
                   <option value="">Không đá</option>

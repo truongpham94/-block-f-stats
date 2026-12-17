@@ -11,7 +11,7 @@ export const metadata = { title: "Nhập kết quả" };
 export default async function NewMatchPage() {
   const { client } = await requireAdmin();
   const { data: roster, error } = await client.from("players")
-    .select("id,name,jersey_number,position,is_active").eq("is_active", true).order("name").order("id");
+    .select("id,name,jersey_number,position,is_active,is_guest").eq("is_active", true).order("name").order("id");
 
   if (error) throw new Error("Active roster could not be loaded");
 

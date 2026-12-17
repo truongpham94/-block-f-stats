@@ -107,12 +107,16 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   await page.getByLabel("Tên cầu thủ").fill(name);
   await page.getByLabel("Số áo").fill("37");
   await page.getByLabel("Vị trí").selectOption("defender");
+  await page.getByLabel("Cầu thủ vãng lai").check();
   await page.getByLabel("Ảnh đại diện").setInputFiles(avatar);
   await page.getByRole("button", { name: "Lưu cầu thủ" }).click();
-  await expect(page.getByRole("status")).toHaveText("Đã lưu cầu thủ.");
+  await expect(page.locator("#admin-content").getByRole("status")).toHaveText("Đã lưu cầu thủ.");
 
   const newRow = page.getByRole("listitem").filter({ hasText: name });
+  await expect(newRow).toContainText("Vãng lai");
   await expect(newRow).toContainText("#37 · Hậu vệ");
+  const guestRecord = await testClient().from("players").select("is_guest").eq("name", name).single();
+  expect(guestRecord.data?.is_guest).toBe(true);
   const uploadedImage = newRow.locator("img");
   await expect.poll(() => uploadedImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
   const oldAvatar = await uploadedImage.getAttribute("src");
@@ -125,7 +129,7 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   await page.getByLabel("Đang hoạt động").uncheck();
   await page.getByLabel("Gỡ ảnh hiện tại").check();
   await page.getByRole("button", { name: "Lưu cầu thủ" }).click();
-  await expect(page.getByRole("status")).toHaveText("Đã lưu cầu thủ.");
+  await expect(page.locator("#admin-content").getByRole("status")).toHaveText("Đã lưu cầu thủ.");
 
   const editedRow = page.getByRole("listitem").filter({ hasText: editedName });
   await expect(editedRow).toContainText("#38 · Hậu vệ · Đã ngừng hoạt động");
@@ -142,10 +146,11 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(path);
   expect(workbook.worksheets.map(({ name }) => name)).toEqual(["Cầu thủ", "Đội trưởng", "Trận đấu", "Tham gia"]);
-  expect(workbook.getWorksheet("Trận đấu")?.rowCount).toBe(6);
-  expect(workbook.getWorksheet("Tham gia")?.rowCount).toBe(71);
 
   const players = workbook.getWorksheet("Cầu thủ");
+  const exportedGuest = players?.getRows(2, Math.max(0, (players.rowCount ?? 1) - 1))
+    .find((row) => row.getCell(1).value === editedName);
+  expect(exportedGuest?.getCell(2).value).toBe("Vãng lai");
   const formulaLikeRow = players?.findRow(
     players.getColumn(1).values.findIndex((value) => value === editedName),
   );

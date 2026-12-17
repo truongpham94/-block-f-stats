@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"players": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"id": string,"is_active": boolean,"jersey_number": number | null,"name": string,"position": Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at": string,"version": number
+                    "avatar_path": string | null,"created_at": string,"id": string,"is_active": boolean,"is_guest": boolean,"jersey_number": number | null,"name": string,"position": Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"jersey_number"?: number | null,"name": string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at"?: string,"version"?: number
+                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_guest"?: boolean,"jersey_number"?: number | null,"name": string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"jersey_number"?: number | null,"name"?: string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug"?: string,"updated_at"?: string,"version"?: number
+                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_guest"?: boolean,"jersey_number"?: number | null,"name"?: string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     

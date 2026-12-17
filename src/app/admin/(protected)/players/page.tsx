@@ -13,7 +13,7 @@ export const metadata = { title: "Quản lý cầu thủ" };
 export default async function AdminPlayersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [{ client }, query] = await Promise.all([requireAdmin(), searchParams]);
   const { data: players, error } = await client.from("players")
-    .select("id,name,jersey_number,position,avatar_path,is_active,version")
+    .select("id,name,jersey_number,position,avatar_path,is_active,is_guest,version")
     .order("name").order("id");
 
   if (error) throw new Error("Admin players could not be loaded");
@@ -36,6 +36,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
             jerseyNumber: player?.jersey_number?.toString() ?? "",
             position: player?.position ?? "",
             active: player?.is_active ?? true,
+            guest: player?.is_guest ?? false,
             removeAvatar: false,
           }}
           hasAvatar={!!player?.avatar_path}
@@ -43,7 +44,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
       )}
       {players.length ? (
         <ul className={`${styles.card} ${styles.list}`}>
-          {players.map(({ id, name, jersey_number, position, is_active, avatar_path }) => (
+          {players.map(({ id, name, jersey_number, position, is_active, is_guest, avatar_path }) => (
             <li key={id} className={styles.listItem}>
               <span className={styles.avatar} aria-hidden="true">
                 {avatar_path
@@ -51,7 +52,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
                   : getInitials(name)}
               </span>
               <div className={styles.grow}>
-                <strong>{name}</strong>
+                <strong>{name}{is_guest && <span className={`${styles.badge} ${styles.guestBadge}`}>Vãng lai</span>}</strong>
                 <div className={styles.muted}>{[jersey_number === null ? "" : `#${jersey_number}`, position ? positions[position] : "", !is_active && "Đã ngừng hoạt động"].filter(Boolean).join(" · ")}</div>
               </div>
               <Link aria-label={`Sửa ${name}`} href={`/admin/players?edit=${id}`} className={styles.secondary}>Sửa</Link>

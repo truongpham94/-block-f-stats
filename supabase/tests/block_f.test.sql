@@ -39,6 +39,7 @@ select ok(not has_table_privilege('public.matches', 'insert'), 'anonymous cannot
 select ok(not has_table_privilege('public.admin_users', 'select'), 'anonymous cannot list administrators');
 select ok(not has_schema_privilege('private', 'usage'), 'anonymous has no access to the private schema');
 select ok(not has_column_privilege('public.players', 'version', 'select'), 'public player fields exclude edit metadata');
+select ok(has_column_privilege('public.players', 'is_guest', 'select'), 'anonymous can read the safe guest marker');
 reset role;
 
 set local role authenticated;
@@ -257,7 +258,7 @@ select throws_ok($$select public.save_match(current_setting('block_f.match_1')::
 
 select set_config('block_f.player', '{
   "id":"a2000000-0000-4000-8000-000000000005","slug":"fixture-new","name":"Fixture New",
-  "jersey_number":100,"position":"goalkeeper","is_active":true
+  "jersey_number":100,"position":"goalkeeper","is_active":true,"is_guest":true
 }', true);
 select throws_ok($$select public.save_player(jsonb_set(current_setting('block_f.player')::jsonb, '{slug}', '"Fixture-New"'))$$,
   '22023', 'invalid_player', 'new slugs must be canonical lowercase');
@@ -265,11 +266,18 @@ select is(public.save_player(current_setting('block_f.player')::jsonb),
   'a2000000-0000-4000-8000-000000000005'::uuid, 'admin can create player');
 select is(public.save_player(current_setting('block_f.player')::jsonb),
   'a2000000-0000-4000-8000-000000000005'::uuid, 'repeated player create is idempotent');
-select is(public.save_player(current_setting('block_f.player')::jsonb || '{"is_active":false,"slug":"fixture-replacement"}', 1),
+select is((select is_guest from public.players where slug = 'fixture-new'), true, 'admin can create a tagged guest player');
+select is(public.save_player(jsonb_set(current_setting('block_f.player')::jsonb #- '{is_guest}', '{is_active}', 'false'), 1),
   'a2000000-0000-4000-8000-000000000005'::uuid, 'admin can deactivate player');
+select is((select is_guest from public.players where slug = 'fixture-new'), true, 'legacy player updates preserve the guest tag');
+select is(public.save_player(jsonb_set(jsonb_set(current_setting('block_f.player')::jsonb, '{is_guest}', 'false'), '{is_active}', 'false'), 2),
+  'a2000000-0000-4000-8000-000000000005'::uuid, 'admin can clear the guest tag');
+select throws_ok($$select public.save_player(jsonb_set(current_setting('block_f.player')::jsonb, '{is_guest}', '"true"'))$$,
+  '22023', 'invalid_player', 'guest marker must be a boolean');
 select throws_ok($$select public.save_player(current_setting('block_f.player')::jsonb, 1)$$,
   'P0001', 'stale_player', 'player compare and swap protects a newer edit');
 select is((select is_active from public.players where slug = 'fixture-new'), false, 'deactivated player remains in directory data');
+select is((select is_guest from public.players where slug = 'fixture-new'), false, 'admin edit removes guest marker');
 
 reset role;
 select * from finish();

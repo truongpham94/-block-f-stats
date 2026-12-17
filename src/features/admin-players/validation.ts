@@ -8,6 +8,7 @@ export const playerFormSchema = z.object({
     .refine((value) => Number(value) <= 2147483647, "Số áo quá lớn."),
   position: z.enum(["", "goalkeeper", "defender", "midfielder", "forward"], { error: "Chọn vị trí hợp lệ." }),
   active: z.boolean(),
+  guest: z.boolean(),
   removeAvatar: z.boolean(),
 });
 

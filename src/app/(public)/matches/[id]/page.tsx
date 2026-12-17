@@ -59,7 +59,7 @@ export default async function MatchDetails({ params, searchParams }: {
                         <td>
                           {row.player && (
                             <Link href={queryHref(`/players/${row.player.slug}`, query)}>
-                              <span>{row.player.name} {row.player.slug === team.captain?.slug && <abbr title="Đội trưởng">©</abbr>}</span>
+                              <span>{row.player.name} {row.player.is_guest && <span className="guest-badge">Vãng lai</span>} {row.player.slug === team.captain?.slug && <abbr title="Đội trưởng">©</abbr>}</span>
                             </Link>
                           )}
                         </td>

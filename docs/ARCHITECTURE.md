@@ -9,7 +9,7 @@ GitHub Actions runs a weekly encrypted database and avatar-object backup. Retent
 Keep dependency lockfiles committed and use Node.js 24. Free-tier limits and operator setup are documented in `docs/deployment/PRODUCTION.md`.
 
 ## Data model
-- players: UUID, unique slug, name, nullable jersey_number/position/avatar_path, is_active, timestamps.
+- players: UUID, unique slug, name, nullable jersey_number/position/avatar_path, is_active, is_guest, timestamps.
 - seasons: UUID, unique year, name, starts_on, ends_on; check start <= end.
 - matches: UUID, season_id FK, played_on date, status draft/published, venue, notes (admin-only unless explicitly public), version integer for optimistic concurrency, timestamps.
 - match_teams: UUID, match_id FK, color red/blue, score, own_goals_received, captain_id FK players nullable until published; unique(match_id,color), unique(id,match_id).

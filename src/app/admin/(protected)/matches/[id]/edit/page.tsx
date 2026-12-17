@@ -17,7 +17,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
     client.from("matches")
       .select("id,played_on,venue,status,version,match_notes(notes),match_teams(color,score,own_goals_received,captain_id,match_players(player_id,goals,assists,yellow_cards,red_cards))")
       .eq("id", id).maybeSingle(),
-    client.from("players").select("id,name,jersey_number,position,is_active").order("name").order("id"),
+    client.from("players").select("id,name,jersey_number,position,is_active,is_guest").order("name").order("id"),
   ]);
 
   if (match.error || roster.error) throw new Error("Match editing data could not be loaded");

@@ -17,7 +17,7 @@ export async function savePlayer(input: unknown, formData: FormData): Promise<Ac
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Dữ liệu cầu thủ không hợp lệ." };
 
   const { client } = access;
-  const { id, version, name, jerseyNumber, position, active, removeAvatar } = parsed.data;
+  const { id, version, name, jerseyNumber, position, active, guest, removeAvatar } = parsed.data;
   const { data: previous, error: readError } = await client.from("players")
     .select("avatar_path,version,slug")
     .eq("id", id)
@@ -57,6 +57,7 @@ export async function savePlayer(input: unknown, formData: FormData): Promise<Ac
       position: desiredPosition,
       avatar_path: avatarPath,
       is_active: active,
+      is_guest: guest,
     },
     ...(version === null ? {} : { expected_version: version }),
   });

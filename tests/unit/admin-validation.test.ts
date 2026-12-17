@@ -70,9 +70,10 @@ describe("player form validation", () => {
   it("forms a URL slug for Vietnamese names and permits a missing jersey number", () => {
     expect(playerSlug("Đình Việt", redId)).toBe("dinh-viet-20000000");
     const player = {
-      id: redId, version: null, name: "Hải", jerseyNumber: "", position: "", active: true, removeAvatar: false,
+      id: redId, version: null, name: "Hải", jerseyNumber: "", position: "", active: true, guest: false, removeAvatar: false,
     };
     expect(playerFormSchema.safeParse(player).success).toBe(true);
+    expect(playerFormSchema.safeParse({ ...player, guest: true }).success).toBe(true);
     expect(playerFormSchema.safeParse({ ...player, jerseyNumber: "-3" }).success).toBe(false);
     expect(playerFormSchema.safeParse({ ...player, jerseyNumber: "2147483648" }).success).toBe(false);
   });
