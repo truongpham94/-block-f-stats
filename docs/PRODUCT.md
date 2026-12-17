@@ -1,4 +1,4 @@
-# Product requirements — Elite Football V4 Premium
+# Product requirements — Block F Stats
 
 A Vietnamese mobile-first public football club website for about 30 members. Each session has one match, two dynamically assigned teams (red and blue), normally seven players per side. Public visitors do not sign in. Admins maintain data manually. The official logo and HTML reference are in `reference/`.
 
@@ -27,9 +27,10 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 ## Rules
 - Only published matches contribute to statistics. Count appearances even with zero goals. Players cannot appear twice in one match; captain must be a participant on that team. Nonnegative integer statistics. Final score equals credited goals plus opponent own goals; own goals do not count as personal goals. Assists cannot exceed team credited goals (assuming at most one assist per goal).
 - Win rate = wins / appearances; CAP win rate = wins as CAP / CAP appearances; no denominator => display em dash. CAP points = 3W+D; PPG = points/CAP appearances. G+A = goals+assists; contribution = G+A / team goals across appearances. Never infer xG from goals alone.
-- Proposed defaults to confirm: calendar-year seasons, CAP dashboard eligibility at least 3 CAP matches in selected period, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
+- Proposed defaults to confirm: calendar-year seasons, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
+- CAP statistics and highlights include every captain with at least one CAP appearance in the selected period.
 - Guest players are explicitly tagged in Admin, roster, player profiles, lineups, leaderboards and exports. The guest marker does not change match statistics; guest players remain excluded from the active club-member count.
 - All period filters use match date (Asia/Ho_Chi_Minh calendar date). Profile and leaderboards must agree. Empty/loading/error states in Vietnamese. Match edits invalidate relevant reads. No payments, attendance, fixed clubs, or native app in MVP.
 
 ## UI
-Use actual logo, Emerald #093D2D, Champagne Gold #D4B568, off-white #F3F4EF, ink #172D24, red #C82C37 and blue #2863D2. Serif display heading plus Vietnamese-compatible sans-serif body. Use original HTML and screenshots as visual baseline; avoid copying localStorage/mock auth into production. Fixed mobile bottom navigation with safe area; 44px touch targets; desktop responsive. Use real data, avatar initials as fallback.
+Use the official Block F logo, Emerald #093D2D, Champagne Gold #D4B568, off-white #F3F4EF, ink #172D24, red #C82C37 and blue #2863D2. Serif display heading plus Vietnamese-compatible sans-serif body. Treat files in `docs/reference/` as historical assets, not active product or styling requirements; avoid copying localStorage/mock auth into production. Fixed mobile bottom navigation with safe area; 44px touch targets; desktop responsive. Use real data, avatar initials as fallback. Do not display unrelated style or product branding.

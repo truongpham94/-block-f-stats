@@ -3,7 +3,7 @@
 - Calendar-year seasons and date-only match dates use the Asia/Ho_Chi_Minh calendar. Period boundaries are inclusive and the most recent available season is the default.
 - Red and blue teams have flexible sizes, typically seven. Published teams require one captain from each lineup. A player appears at most once per match. Stats are nonnegative integers. A team's score is credited goals plus own goals received. Own goals do not count as player goals. Credited assists cannot exceed credited goals.
 - Only published data feeds public statistics and reports. Historical stats remain for inactive players. Referenced players are kept.
-- Captain highlights require three captain appearances in the selected period. Captain points use 3-1-0. Tied primary metrics share rank. Secondary ordering is deterministic. Rates with zero denominators display an em dash.
+- Captain highlights include every captain with at least one appearance in the selected period. Captain points use 3-1-0. Tied primary metrics share rank. Secondary ordering is deterministic. Rates with zero denominators display an em dash.
 - Server Components use uncached Supabase reads. Authenticated mutations use session-scoped clients and database authorization. SQL is canonical for aggregate and ranking rules.
 - Demo fixtures are synthetic and restricted to local/test initialization. Production migrations establish clean schema. Day-to-day operations use the publishable key and session cookies.
 - Node.js 24 LTS is the CI and deployment baseline. The workspace also supports Node.js 26.

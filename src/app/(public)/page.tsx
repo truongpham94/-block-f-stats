@@ -71,7 +71,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </div>
               <strong className="gold">{showPercent(player.captain_win_rate)}</strong>
             </Link>
-          )) : <small>Chưa có CAP đủ 3 trận trong kỳ.</small>}
+          )) : <small>Chưa có thống kê CAP trong kỳ.</small>}
         </div>
 
         <SectionHeading title="Đội hình Block F" href={queryHref("/players", params)} />
