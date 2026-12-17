@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const projectRef = "hkyxytxnpvnzsjrbcqqj";
 const projectUrl = `https://${projectRef}.supabase.co`;
+const extraDemoDraftId = "f92ecdef-ec86-476a-8565-46fe77b7f535";
 const archivePath = "docs/HINH ANH BLOCK F.zip";
 const rosterPath = "docs/ds doi bong.xlsx";
 const imageBySlug = new Map([
@@ -123,16 +124,33 @@ if (adminError || isAdmin !== true) throw new Error("The signed-in user is not a
 const { data: currentPlayers, error: playerReadError } = await supabase
   .from("players").select("id,avatar_path").order("id");
 const { data: currentMatches, error: matchReadError } = await supabase
-  .from("matches").select("id").order("id");
+  .from("matches").select("id,played_on,status,venue,version").order("id");
 if (playerReadError || matchReadError) throw playerReadError ?? matchReadError;
 const expectedPlayerIds = new Set(Array.from({ length: 30 }, (_, i) => `d0000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`));
 const expectedMatchIds = new Set(Array.from({ length: 52 }, (_, i) => `d1000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`));
-if (currentPlayers.length !== 30 || currentMatches.length !== 52
+const extraDraft = currentMatches.find(({ id }) => id === extraDemoDraftId);
+if (currentPlayers.length !== 30 || currentMatches.length !== 52 + Number(Boolean(extraDraft))
   || currentPlayers.some(({ id }) => !expectedPlayerIds.has(id))
-  || currentMatches.some(({ id }) => !expectedMatchIds.has(id))) {
-  throw new Error("Refusing replacement: production is not exactly the verified 30-player/52-match demo dataset.");
+  || currentMatches.some(({ id }) => id !== extraDemoDraftId && !expectedMatchIds.has(id))) {
+  throw new Error("Refusing replacement: production does not match the verified demo dataset and known extra draft.");
 }
 const oldAvatarPaths = currentPlayers.map(({ avatar_path }) => avatar_path).filter(Boolean);
+if (extraDraft) {
+  if (extraDraft.played_on !== "2026-12-16" || extraDraft.status !== "draft"
+    || extraDraft.venue !== "Gia Phú Stadium" || extraDraft.version !== 1) {
+    throw new Error("Refusing to remove the extra match: its known draft metadata has changed.");
+  }
+  const { data: draftPlayers, error: draftPlayersError } = await supabase
+    .from("match_players").select("player_id").eq("match_id", extraDemoDraftId);
+  const { data: draftTeams, error: draftTeamsError } = await supabase
+    .from("match_teams").select("score").eq("match_id", extraDemoDraftId);
+  if (draftPlayersError || draftTeamsError) throw draftPlayersError ?? draftTeamsError;
+  if (draftPlayers.length !== 13 || draftTeams.length !== 2
+    || draftTeams.map(({ score }) => score).sort((a, b) => a - b).join(",") !== "3,5"
+    || draftPlayers.some(({ player_id }) => !expectedPlayerIds.has(player_id))) {
+    throw new Error("Refusing to remove the extra match: its known demo lineup or score has changed.");
+  }
+}
 
 const tempDir = await mkdtemp(join(tmpdir(), "blockf-real-roster-"));
 const uploadedPaths = [];
@@ -153,6 +171,16 @@ try {
     });
     if (uploadError) throw new Error(`Could not upload ${player.name}'s image: ${uploadError.message}`);
     uploadedPaths.push(player.avatar_path);
+  }
+
+  if (extraDraft) {
+    const { data: deleted, error: deleteError } = await supabase.rpc("delete_match", {
+      match_id: extraDraft.id,
+      expected_version: extraDraft.version,
+    });
+    if (deleteError || deleted !== true) {
+      throw new Error(`Could not remove the verified extra demo draft: ${deleteError?.message ?? "delete was not confirmed"}`);
+    }
   }
 
   const rosterPayload = players.map((player) => ({
