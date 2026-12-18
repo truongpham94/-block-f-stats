@@ -12,6 +12,7 @@ type RankField = (typeof playerMetrics)[keyof typeof playerMetrics]["rank"] | "c
 
 export function orderByRank(players: PlayerStats[], field: RankField) {
   const comparable = players
+    .filter((player) => !player.is_guest)
     .map((player) => ({ player, rank: player[field] }))
     .filter((entry): entry is { player: PlayerStats; rank: number } => entry.rank !== null);
   return comparable.sort((a, b) =>

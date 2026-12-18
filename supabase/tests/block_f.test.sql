@@ -279,6 +279,31 @@ select throws_ok($$select public.save_player(current_setting('block_f.player')::
 select is((select is_active from public.players where slug = 'fixture-new'), false, 'deactivated player remains in directory data');
 select is((select is_guest from public.players where slug = 'fixture-new'), false, 'admin edit removes guest marker');
 
+select set_config('block_f.guest_player_rank', '{
+  "id":"a2000000-0000-4000-8000-000000000006","slug":"fixture-guest-rank","name":"Fixture Guest Rank",
+  "jersey_number":null,"position":"forward","avatar_path":null,"is_active":true,"is_guest":true
+}', true);
+select is(public.save_player(current_setting('block_f.guest_player_rank')::jsonb),
+  'a2000000-0000-4000-8000-000000000006'::uuid, 'admin creates a guest for ranking assertions');
+select public.save_match('{
+  "id":"a4000000-0000-4000-8000-000000000007", "played_on":"2038-03-01", "status":"published",
+  "teams":[
+    {"color":"red","score":0,"own_goals_received":0,"captain_id":"a2000000-0000-4000-8000-000000000001","players":[
+      {"player_id":"a2000000-0000-4000-8000-000000000001","goals":0,"assists":0,"yellow_cards":0,"red_cards":0}
+    ]},
+    {"color":"blue","score":1,"own_goals_received":0,"captain_id":"a2000000-0000-4000-8000-000000000006","players":[
+      {"player_id":"a2000000-0000-4000-8000-000000000006","goals":1,"assists":0,"yellow_cards":0,"red_cards":0}
+    ]}
+  ]
+}'::jsonb);
+select results_eq($$select a.appearances, a.goals, a.goals_rank, a.assists_rank, a.appearances_rank,
+    a.yellow_cards_rank, a.red_cards_rank, a.captain_rank, a.captain_highlight_rank
+    from public.stats_players('2038-01-01','2038-12-31') a where a.slug = 'fixture-guest-rank'$$,
+  $$values (1::bigint, 1::bigint, null::bigint, null::bigint, null::bigint, null::bigint, null::bigint, null::bigint, null::bigint)$$,
+  'guest appearance and personal statistics remain while every ranking is blank');
+select is((select a.goals_rank from public.stats_players('2038-01-01','2038-12-31') a where a.slug = 'fixture-b'),
+  1::bigint, 'guest goals do not push club members down the leaderboard');
+
 reset role;
 select * from finish();
 rollback;

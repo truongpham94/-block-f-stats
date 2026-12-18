@@ -20,7 +20,7 @@ export default async function Players({ searchParams }: { searchParams: Promise<
   const [roster, members] = await Promise.all([playerStats(client, period), activeMembers(client)]);
   const keyword = normalizeName(q.replace(/^#/, ""));
   const matches = roster.filter((player) => (
-    (!position || player.position === position) &&
+    (!position || player.is_guest || player.position === position) &&
     (!keyword || normalizeName(player.name).includes(keyword) || (player.jersey_number !== null && String(player.jersey_number).includes(keyword)))
   ));
 

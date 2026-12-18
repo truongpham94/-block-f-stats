@@ -1,18 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/shared/avatar";
 import { EmptyState } from "@/components/shared/page-elements";
-import { positions, type Position } from "@/features/statistics/presentation";
-
-type RosterPlayer = {
-  slug: string;
-  name: string;
-  jersey_number: number | null;
-  position: Position | null;
-  is_active: boolean;
-  is_guest: boolean;
-  avatar: string | null;
-  goals?: number;
-};
+import { rosterGroups, type RosterPlayer } from "./roster-groups";
 
 export function PlayerCard({ player, href }: { player: RosterPlayer; href: string }) {
   const detail = [
@@ -33,11 +22,9 @@ export function PlayerCard({ player, href }: { player: RosterPlayer; href: strin
 export function GroupedRoster({ players, href }: { players: RosterPlayer[]; href: (slug: string) => string }) {
   if (!players.length) return <EmptyState message="Không tìm thấy cầu thủ." />;
 
-  const groups = [...Object.entries(positions), [null, "Chưa xếp vị trí"]] as const;
-  return groups.map(([position, label]) => {
-    const entries = players.filter((player) => player.position === position);
-    return entries.length > 0 && (
-      <section key={label} aria-label={label}>
+  const groups = rosterGroups(players);
+  return groups.map(({ key, label, players: entries }) => (
+      <section key={key} aria-label={label}>
         <div className="section">
           <p className="section-label">{label}</p><small>{entries.length} cầu thủ</small>
         </div>
@@ -45,6 +32,5 @@ export function GroupedRoster({ players, href }: { players: RosterPlayer[]; href
           {entries.map((player) => <PlayerCard key={player.slug} player={player} href={href(player.slug)} />)}
         </div>
       </section>
-    );
-  });
+  ));
 }
