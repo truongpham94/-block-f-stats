@@ -14,3 +14,21 @@ Read `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION.md` and the
 - Implement one milestone at a time. Before changes inspect existing code, describe plan, then implement and test. The initial production release requires explicit owner approval. Subsequent routine releases may be automated after the owner enables the release workflow. Destructive migrations and irreversible production operations always require explicit approval. Never reset production.
 - Weekly database and Storage backups are encrypted before artifact upload. Never commit production data. Verify restores against a local database.
 - Run relevant lint, typecheck, unit, database and E2E tests. Report actual commands, failures and limitations; never claim unrun checks pass. Update milestone checklist after verification. Do not silently alter business rules.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

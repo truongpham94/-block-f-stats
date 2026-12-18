@@ -13,5 +13,8 @@ test-results/
 supabase/.branches/
 supabase/.temp/
 src/types/database.types.ts.tmp
+docs/HINH ANH BLOCK F.zip
+docs/ds doi bong.xlsx
 
 next-env.d.ts
+.vercel
