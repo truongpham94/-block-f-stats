@@ -124,7 +124,13 @@ svg { flex-shrink: 0; }
 .club-logo { width: 58px; height: 66px; flex-shrink: 0; object-fit: contain; }
 .brand-name { display: block; color: white; font: bold 28px/1.05 var(--display); letter-spacing: 1px; white-space: nowrap; }
 .club-header .button { flex-shrink: 0; padding-inline: 11px; color: white; background: #ffffff17; border-color: #ffffff39; white-space: nowrap; }
-.season-hero { margin-top: 22px; padding-top: 16px; border-top: 1px solid #ffffff29; }
+.season-hero {
+  margin-top: 20px;
+  padding: 15px 13px 13px;
+  background: #124b37;
+  border: 1px solid #b99b4e;
+  border-radius: 15px;
+}
 .season-hero h1, .page-heading h1 { font: bold 25px/1.15 var(--display); }
 .season-year { width: 100px; flex-shrink: 0; }
 .season-month { width: 145px; flex-shrink: 0; }
@@ -133,6 +139,19 @@ svg { flex-shrink: 0; }
 .stats-metrics small { display: block; font-size: 10px; overflow-wrap: anywhere; }
 .season-hero .stats-metrics { margin-top: 19px; }
 .season-hero .stats-metrics small { color: #c6d7cd; }
+.season-hero .stats-metrics > div {
+  display: grid;
+  align-content: center;
+  min-height: 78px;
+  padding: 7px 3px;
+  border: 1px solid #b99b4e;
+  border-radius: 12px;
+  background: #18563f;
+}
+.season-hero .stats-metrics strong { font-size: 25px; }
+.season-hero .stats-metrics small { line-height: 1.25; }
+.public-footer { padding: 8px 18px 14px; text-align: center; }
+.public-footer a { color: var(--muted); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
 .page-heading .button { margin-block: -7px; flex-shrink: 0; }
 .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block: 12px; }
@@ -236,9 +255,10 @@ svg { flex-shrink: 0; }
 .podium-value { display: block; color: var(--g); font-size: 28px; font-variant-numeric: tabular-nums; }
 .podium small { font-weight: 650; }
 .podium-step { display: grid; align-content: center; margin: 8px 0; border-radius: 8px 8px 0 0; font-size: 24px; font-weight: 800; }
-.podium-step.first { height: 60px; background: var(--gold); }
-.podium-step.second { height: 42px; background: #c9d3ce; }
-.podium-step.third { height: 32px; background: #c49a79; }
+.podium-step.rank-1 { height: 60px; color: #34280f; background: var(--gold); }
+.podium-step.rank-2 { height: 42px; color: #26332d; background: #c9d1cc; }
+.podium-step.rank-3 { height: 32px; color: #302116; background: #bd8053; }
+.podium-step.rank-4 { height: 32px; color: var(--ink); background: #e6eae5; }
 .rank-line { min-width: 0; }
 .rank-line .grow { overflow-wrap: anywhere; }
 .rank-line > :first-child { width: 15px; text-align: center; }

@@ -5,6 +5,26 @@ import { mkdir } from "node:fs/promises";
 const profile = "/players/minh-hai?year=2027";
 const draft = "/matches/40000000-0000-4000-8000-000000000012";
 
+test("dashboard feedback styling highlights metrics, podium rank colors, and footer admin entry", async ({ page }) => {
+  await page.goto("/?year=2027");
+  await expect(page.getByRole("heading", { name: "Mùa giải 2027" })).toBeVisible();
+  await expect(page.locator(".season-hero .stats-metrics > div")).toHaveCount(4);
+  await expect(page.locator(".season-hero .stats-metrics > div").first()).toHaveCSS("border-color", "rgb(185, 155, 78)");
+  await expect(page.locator(".season-hero")).not.toHaveCSS("background-color", await page.locator(".club-header").evaluate((element) => getComputedStyle(element).backgroundColor));
+  await expect(page.locator(".club-header").getByRole("link", { name: "Quản trị" })).toHaveCount(0);
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Quản trị viên" })).toHaveAttribute("href", "/admin/login");
+
+  const colors = await page.evaluate(() => [1, 2, 3].map((rank) => {
+    const step = document.createElement("span");
+    step.className = `podium-step rank-${rank}`;
+    document.body.append(step);
+    const color = getComputedStyle(step).backgroundColor;
+    step.remove();
+    return color;
+  }));
+  expect(colors).toEqual(["rgb(212, 181, 104)", "rgb(201, 209, 204)", "rgb(189, 128, 83)"]);
+});
+
 test("anonymous dashboard and directory lead to a real player profile", async ({ page }) => {
   await page.goto("/?year=2027");
   await expect(page.getByRole("heading", { name: "Mùa giải 2027" })).toBeVisible();
