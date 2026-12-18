@@ -49,3 +49,17 @@ The independent error-injection QA run found that the initial retry button reset
 | `SUPABASE_TELEMETRY_DISABLED=1 pnpm test:db` | Passed, 77 pgTAP assertions on local Supabase. |
 | Local restore drill | Passed. A custom-format dump restored into a separate database with matching player/match/team/migration totals (14/12/24/3). |
 | Storage object restore | Not exercised; no storage fixture exists in local synthetic seeds. |
+
+## Public dashboard feedback (2026-12-18)
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | Passed after dashboard feedback changes. |
+| `pnpm typecheck` | Passed. |
+| `pnpm test` | Passed, 11 tests across 2 files. |
+| `SUPABASE_TELEMETRY_DISABLED=1 pnpm test:db` | Passed, all 89 pgTAP tests. |
+| `pnpm build` | Passed with Next.js 16.5.1. |
+| `SUPABASE_TELEMETRY_DISABLED=1 pnpm test:e2e tests/e2e/public.spec.ts -g 'dashboard feedback styling'` | Passed. Verifies metric outlines and panel contrast, podium rank colors, and footer admin entry without requiring seeded matches. |
+| `SUPABASE_TELEMETRY_DISABLED=1 pnpm test:e2e` | 10 passed and 4 failed in the local data state. One failure was the initial feedback test requiring podium rows; that check has since been made independent of seed data and passed in the focused run. The remaining pre-existing public E2E cases expect demo rows dated 26/02/2027 and named standings that are absent from the current local database. The dashboard/profile responsive and accessibility cases at 360, 390, 430, 768, and 1440px passed in that run. |
+
+The first E2E attempt was blocked by sandbox networking (`listen EPERM` on 127.0.0.1:3210); the approved local-server run completed. The local Supabase stack was not reset, preserving existing local data.

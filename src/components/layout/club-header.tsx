@@ -14,7 +14,6 @@ export function ClubHeader({ members, children, homeHref = "/" }: { members?: nu
             {members !== undefined && <p className="muted">{members} thành viên</p>}
           </div>
         </Link>
-        <Link className="button" href="/admin">Quản trị</Link>
       </div>
       {children}
     </header>

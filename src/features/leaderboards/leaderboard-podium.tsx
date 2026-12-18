@@ -5,9 +5,9 @@ import { EmptyState } from "@/components/shared/page-elements";
 
 type Entry = { slug: string; name: string; value: number; rank: number; avatar: string | null; is_guest: boolean };
 const podiumPlaces = [
-  { rowIndex: 1, label: "second", size: 49 },
-  { rowIndex: 0, label: "first", size: 68 },
-  { rowIndex: 2, label: "third", size: 49 },
+  { rowIndex: 1, size: 49 },
+  { rowIndex: 0, size: 68 },
+  { rowIndex: 2, size: 49 },
 ];
 
 export function LeaderboardPodium({ players, unit, href }: {
@@ -20,19 +20,19 @@ export function LeaderboardPodium({ players, unit, href }: {
   return (
     <div className="card">
       <div className="podium">
-        {podiumPlaces.map(({ rowIndex, label, size }) => {
+        {podiumPlaces.map(({ rowIndex, size }) => {
           const player = players[rowIndex];
-          if (!player) return <span key={label} aria-hidden="true" />;
+          if (!player) return <span key={rowIndex} aria-hidden="true" />;
           return (
-            <Link key={label} href={href(player.slug)}>
-              {rowIndex === 0 && <Crown className="podium-crown" aria-hidden="true" size={15} />}
+            <Link key={player.slug} href={href(player.slug)}>
+              {player.rank === 1 && <Crown className="podium-crown" aria-hidden="true" size={15} />}
               <Avatar name={player.name} src={player.avatar} size={size} />
               <p className="podium-name">{player.name}</p>
               {player.is_guest && <span className="guest-badge">Vãng lai</span>}
               <strong className="podium-value">{player.value}</strong>
               <small>{unit}</small>
               <span className="sr-only">Hạng {player.rank}</span>
-              <span className={`podium-step ${label}`} aria-hidden="true">{player.rank}</span>
+              <span className={`podium-step rank-${Math.min(player.rank, 4)}`} aria-hidden="true">{player.rank}</span>
             </Link>
           );
         })}
