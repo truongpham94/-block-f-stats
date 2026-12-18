@@ -108,15 +108,6 @@ svg { flex-shrink: 0; }
   color: white;
   background: var(--g);
 }
-.club-header::after {
-  content: "F";
-  position: absolute;
-  right: -10px;
-  top: -90px;
-  color: #ffffff08;
-  font: bold 290px/1.16 var(--display);
-  pointer-events: none;
-}
 .club-header > * { position: relative; z-index: 1; }
 .club-brand, .club-identity { display: flex; align-items: center; gap: 10px; }
 .club-identity { flex: 1; min-width: 0; gap: 12px; }
@@ -137,7 +128,7 @@ svg { flex-shrink: 0; }
 .stats-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 15px; text-align: center; }
 .stats-metrics strong { display: block; color: var(--gold); font-size: 27px; font-variant-numeric: tabular-nums; }
 .stats-metrics small { display: block; font-size: 10px; overflow-wrap: anywhere; }
-.season-hero .stats-metrics { margin-top: 19px; }
+.season-hero .stats-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 19px; }
 .season-hero .stats-metrics small { color: #c6d7cd; }
 .season-hero .stats-metrics > div {
   display: grid;

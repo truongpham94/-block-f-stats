@@ -32,7 +32,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <div><p className="eyebrow gold">Tổng quan mùa giải</p><h1>Mùa giải {period.year}</h1></div>
             <div className="season-year"><SeasonFilter period={period} path="/" only="year" /></div>
           </div>
-          <MetricStrip metrics={[[summary.matches, "Trận đấu"], [summary.goals, "Bàn thắng"], [summary.assists, "Kiến tạo"], [summary.players, "Cầu thủ"]]} />
+          <MetricStrip metrics={[[summary.matches, "Trận đấu"], [summary.goals, "Bàn thắng"], [summary.assists, "Kiến tạo"]]} />
         </div>
       </ClubHeader>
       <main id="main-content" className="public-main" tabIndex={-1}>
