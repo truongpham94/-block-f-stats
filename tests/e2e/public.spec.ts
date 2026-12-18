@@ -6,11 +6,16 @@ const profile = "/players/minh-hai?year=2027";
 const draft = "/matches/40000000-0000-4000-8000-000000000012";
 
 test("dashboard feedback styling highlights metrics, podium rank colors, and footer admin entry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?year=2027");
   await expect(page.getByRole("heading", { name: "Mùa giải 2027" })).toBeVisible();
-  await expect(page.locator(".season-hero .stats-metrics > div")).toHaveCount(4);
+  await expect(page.locator(".season-hero .stats-metrics > div")).toHaveCount(3);
   await expect(page.locator(".season-hero .stats-metrics > div").first()).toHaveCSS("border-color", "rgb(185, 155, 78)");
   await expect(page.locator(".season-hero")).not.toHaveCSS("background-color", await page.locator(".club-header").evaluate((element) => getComputedStyle(element).backgroundColor));
+  await expect(page.locator(".season-hero")).not.toContainText("Cầu thủ");
+  await expect(page.locator(".club-logo")).toBeVisible();
+  expect(await page.locator(".club-header").evaluate((element) => getComputedStyle(element, "::after").content)).toBe("none");
+  expect(await page.locator(".season-hero .stats-metrics").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(3);
   await expect(page.locator(".club-header").getByRole("link", { name: "Quản trị" })).toHaveCount(0);
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Quản trị viên" })).toHaveAttribute("href", "/admin/login");
 
