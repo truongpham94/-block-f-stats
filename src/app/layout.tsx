@@ -17,7 +17,8 @@ const displayFont = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Block F FC", template: "%s · Block F FC" },
+  applicationName: "BLOCK F FOOTBALL CLUB",
+  title: { default: "BLOCK F FOOTBALL CLUB", template: "%s · BLOCK F FOOTBALL CLUB" },
   description: "Thống kê cầu thủ, kết quả trận đấu và bảng xếp hạng Block F Football Club.",
   icons: { icon: "/block-f-logo.png" },
 };
