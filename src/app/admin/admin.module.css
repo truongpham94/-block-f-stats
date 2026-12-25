@@ -249,19 +249,6 @@
   font: 400 16px/1.35 var(--font-body), sans-serif;
 }
 
-.shell input[type=file] {
-  padding: 6px 8px;
-}
-
-.shell input::file-selector-button {
-  min-height: 32px;
-  margin-right: 8px;
-  background: #e7ede5;
-  color: var(--admin-green);
-  border: 0;
-  border-radius: 5px;
-}
-
 .shell input[type=checkbox] {
   width: 19px;
   height: 19px;
@@ -556,6 +543,70 @@
 }
 
 .dialog:not([open]) {
+  display: none;
+}
+
+.cropDialog {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.cropFrame {
+  position: relative;
+  width: min(100%, 280px, 53dvh);
+  margin-inline: auto;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #d6ded4;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.cropFrame:active {
+  cursor: grabbing;
+}
+
+.cropFrame:focus-visible {
+  outline: 3px solid #8e681f;
+  outline-offset: 2px;
+}
+
+.cropFrame img {
+  position: absolute;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.cropFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--admin-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 0 200px #172d2499, inset 0 0 0 1px #172d2480;
+  pointer-events: none;
+}
+
+.shell input.cropZoom {
+  border: 0;
+  padding: 0 2px;
+  accent-color: var(--admin-green);
+  cursor: pointer;
+}
+
+.cropActions {
+  justify-content: flex-end;
+}
+
+.cropPreview {
+  width: 60px;
+  height: 60px;
+}
+
+.shell input.avatarInput {
   display: none;
 }
 

@@ -1,26 +1,54 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { positions } from "@/features/admin/labels";
 import styles from "@/app/admin/admin.module.css";
 import { savePlayer } from "./actions";
+import { AvatarCropDialog, type AvatarCrop } from "./avatar-crop-dialog";
 import { avatarMaxBytes, isAvatarType, playerFormSchema, type PlayerFormValues } from "./validation";
+
+type CropSource = { source: File; crop?: AvatarCrop };
+type PendingAvatar = { source: File; crop: AvatarCrop; file: File; url: string };
 
 export function PlayerForm({ values, hasAvatar }: { values: PlayerFormValues; hasAvatar: boolean }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
   const [saved, setSaved] = useState(false);
-  const { register, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } = useForm({
+  const [avatar, setAvatar] = useState<PendingAvatar | null>(null);
+  const [cropSource, setCropSource] = useState<CropSource | null>(null);
+  const [avatarError, setAvatarError] = useState("");
+  const { register, handleSubmit, setValue, setError, clearErrors, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(playerFormSchema),
     defaultValues: values,
   });
 
+  const previewUrl = avatar?.url;
+  useEffect(() => {
+    if (previewUrl) return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  function selectAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const source = event.currentTarget.files?.[0];
+    if (!source) return;
+    event.currentTarget.value = "";
+    if (!source.size || source.size > avatarMaxBytes || !isAvatarType(source.type)) {
+      setAvatarError("Chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 2 MB.");
+      return;
+    }
+    setAvatarError("");
+    setCropSource({ source });
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (cropSource) return;
+
     await handleSubmit(async (fields) => {
       if (saving.current) return;
       saving.current = true;
@@ -28,16 +56,7 @@ export function PlayerForm({ values, hasAvatar }: { values: PlayerFormValues; ha
 
       try {
         const request = new FormData();
-        const file = fileInput.current?.files?.[0];
-
-        if (file) {
-          if (file.size > avatarMaxBytes || !isAvatarType(file.type)) {
-            setError("root", { message: "Chọn ảnh JPG, PNG hoặc WebP, tối đa 2 MB." });
-            fileInput.current?.focus();
-            return;
-          }
-          request.set("avatar", file);
-        }
+        if (avatar) request.set("avatar", avatar.file);
 
         const result = await savePlayer(fields, request);
         if (!result.ok) {
@@ -80,12 +99,40 @@ export function PlayerForm({ values, hasAvatar }: { values: PlayerFormValues; ha
         </label>
       </div>
       {errors.jerseyNumber && <p id="player-number-error" className={styles.error} role="alert">{errors.jerseyNumber.message}</p>}
-      <label className={styles.field}>
-        Ảnh đại diện
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-form-hint" />
+      <div className={styles.field} role="group" aria-labelledby="avatar-field-label">
+        <span id="avatar-field-label">Ảnh đại diện</span>
+        <input
+          ref={fileInput}
+          className={styles.avatarInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Tệp ảnh đại diện"
+          hidden
+          disabled={pending}
+          onChange={selectAvatar}
+        />
+        <div>
+          <button
+            className={styles.secondary}
+            type="button"
+            disabled={pending}
+            aria-describedby={avatarError ? "avatar-form-hint avatar-form-error" : "avatar-form-hint"}
+            onClick={() => fileInput.current?.click()}
+          >{avatar ? "Chọn ảnh khác" : "Chọn ảnh"}</button>
+        </div>
         <span className={styles.hint} id="avatar-form-hint">JPG, PNG hoặc WebP, tối đa 2 MB.</span>
-      </label>
-      {hasAvatar && (
+      </div>
+      {avatarError && <p id="avatar-form-error" className={styles.error} role="alert">{avatarError}</p>}
+      {avatar && (
+        <div className={styles.row}>
+          <span className={`${styles.avatar} ${styles.cropPreview}`}>
+            <Image src={avatar.url} alt="Xem trước ảnh đại diện" width={60} height={60} unoptimized />
+          </span>
+          <button className={styles.secondary} type="button" disabled={pending} onClick={() => setCropSource(avatar)}>Canh lại</button>
+          <button className={styles.secondary} type="button" disabled={pending} onClick={() => setAvatar(null)}>Bỏ ảnh đã chọn</button>
+        </div>
+      )}
+      {hasAvatar && !avatar && (
         <label className={styles.toggle}>
           <input {...register("removeAvatar")} type="checkbox" />
           Gỡ ảnh hiện tại
@@ -105,6 +152,18 @@ export function PlayerForm({ values, hasAvatar }: { values: PlayerFormValues; ha
         <button type="submit" className={styles.primary} disabled={pending}>{pending ? "Đang lưu…" : "Lưu cầu thủ"}</button>
         <Link className={styles.secondary} href="/admin/players">Hủy</Link>
       </div>
+      {cropSource && (
+        <AvatarCropDialog
+          source={cropSource.source}
+          crop={cropSource.crop}
+          onCancel={() => setCropSource(null)}
+          onApply={(file, crop) => {
+            setAvatar({ source: cropSource.source, crop, file, url: URL.createObjectURL(file) });
+            setValue("removeAvatar", false);
+            setCropSource(null);
+          }}
+        />
+      )}
     </form>
   );
 }

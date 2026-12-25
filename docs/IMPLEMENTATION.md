@@ -6,6 +6,7 @@ Work sequentially. Estimates are planning ranges for one developer, not commitme
 - [x] M1 Database & security (6–10h): migrations, grants, RLS, admin auth, fixtures and generated types. Gate: fresh reset reproducible; anonymous/admin/non-admin policy tests pass.
 - [x] M2 Match & player admin (10–14h): login, player CRUD/avatar, match form, save/delete RPC, stale version handling. Gate: atomic rollback, duplicate players, invalid CAP, score mismatch and unauthorized writes tested.
   - [x] Player deletion follow-up: verify administrator-only soft deletion and restoration, preserved lineups and avatars, stale versions, and exclusion from new lineups. Verified with pgTAP and the admin Playwright suite at mobile width.
+  - [x] Player avatar cropping. Verify drag, keyboard positioning, zoom, circular preview, cancellation and upload during player save. Playwright verified the uploaded file matched the preview and the dialog fit at 360, 390, 430 and 1280 pixels. A 390-pixel Chromium check also verified touch dragging and recovery from an unreadable image.
 - [x] M3 Statistics engine (8–12h): shared projection and period-filtered RPCs. Gate: fixture assertions for W/D/L, own goals, no appearances, ties, CAP, draft exclusion, edit/delete consistency.
 - [x] M4 Design system (6–10h): logo, tokens, header, nav, card/podium/score/hero components. Gate: screenshots at 360, 390, 430 and desktop; no overflow and accessible interaction.
 - [x] M5 Public pages (8–12h): dashboard, roster, matches, match detail. Gate: link navigation, filtering and empty states verified.

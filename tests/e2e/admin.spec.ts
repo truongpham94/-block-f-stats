@@ -108,7 +108,66 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   await page.getByLabel("Số áo").fill("37");
   await page.getByLabel("Vị trí").selectOption("defender");
   await page.getByLabel("Khách mời").check();
-  await page.getByLabel("Ảnh đại diện").setInputFiles(avatar);
+  const widePortrait = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 240;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#00f";
+    context.fillRect(0, 0, 640, 240);
+    context.fillStyle = "#f00";
+    context.fillRect(0, 0, 213, 240);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Chọn ảnh", exact: true }).click();
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ ...avatar, buffer: Buffer.from(widePortrait, "base64") });
+  const cropDialog = page.getByRole("dialog", { name: "Canh ảnh đại diện" });
+  const cropFrame = cropDialog.getByRole("group", { name: "Vị trí ảnh" });
+  const zoom = cropDialog.getByRole("slider", { name: "Thu phóng" });
+  await expect(cropFrame).toBeVisible();
+  for (const width of [360, 390, 430, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await cropDialog.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cropViolations = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(cropViolations.violations).toEqual([]);
+  await zoom.fill("1.5");
+  await expect(zoom).toHaveAttribute("aria-valuetext", "150%");
+  await cropFrame.press("ArrowRight");
+  await expect(cropFrame.locator("img")).toHaveAttribute("style", /left:\s*52%/u);
+  const frame = await cropFrame.boundingBox();
+  if (!frame) throw new Error("Expected a visible crop frame.");
+  await page.mouse.move(frame.x + frame.width * 0.1, frame.y + frame.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + frame.width * 0.92, frame.y + frame.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await cropDialog.getByRole("button", { name: "Dùng ảnh này" }).click();
+  const preview = page.getByRole("img", { name: "Xem trước ảnh đại diện" });
+  await expect(preview).toBeVisible();
+  const previewSrc = await preview.getAttribute("src");
+  if (!previewSrc) throw new Error("Expected a cropped preview URL.");
+  const pixels = await preview.evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, image.naturalWidth / 2, image.naturalHeight / 2, 1, 1, 0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data];
+  });
+  expect(pixels).toEqual([255, 0, 0, 255]);
+  await page.getByRole("button", { name: "Canh lại" }).click();
+  await expect(zoom).toHaveValue("1.5");
+  await zoom.press("End");
+  await page.keyboard.press("Escape");
+  await expect(cropDialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Canh lại" })).toBeFocused();
+  await expect(preview).toHaveAttribute("src", previewSrc);
+  const previewBytes = await preview.evaluate(async (image: HTMLImageElement) => [...new Uint8Array(await (await fetch(image.src)).arrayBuffer())]);
+
   await page.getByRole("button", { name: "Lưu cầu thủ" }).click();
   await expect(page.locator("#admin-content").getByRole("status")).toHaveText("Đã lưu cầu thủ.");
 
@@ -118,10 +177,12 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   const guestRecord = await testClient().from("players").select("is_guest").eq("name", name).single();
   expect(guestRecord.data?.is_guest).toBe(true);
   const uploadedImage = newRow.locator("img");
-  await expect.poll(() => uploadedImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
+  await expect.poll(() => uploadedImage.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([512, 512]);
   const oldAvatar = await uploadedImage.getAttribute("src");
   if (!oldAvatar) throw new Error("Expected an avatar public URL.");
-  expect((await page.request.get(oldAvatar)).ok()).toBe(true);
+  const uploadedAvatar = await page.request.get(oldAvatar);
+  expect(uploadedAvatar.ok()).toBe(true);
+  expect(await uploadedAvatar.body()).toEqual(Buffer.from(previewBytes));
 
   await newRow.getByRole("link", { name: "Sửa", exact: false }).click();
   await page.getByLabel("Tên cầu thủ").fill(editedName);
@@ -168,7 +229,8 @@ test("administrator archives and restores a player without losing a lineup or av
 
   const name = `Cầu thủ thử xóa ${randomUUID().slice(0, 8)}`;
   await page.getByLabel("Tên cầu thủ").fill(name);
-  await page.getByLabel("Ảnh đại diện").setInputFiles(avatar);
+  await page.getByLabel("Tệp ảnh đại diện").setInputFiles(avatar);
+  await page.getByRole("button", { name: "Dùng ảnh này" }).click();
   await page.getByRole("button", { name: "Lưu cầu thủ" }).click();
   await expect(page.getByRole("status")).toHaveText("Đã lưu cầu thủ.");
 
