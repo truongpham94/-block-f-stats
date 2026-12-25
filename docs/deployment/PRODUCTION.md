@@ -34,7 +34,7 @@ Add these GitHub repository variables:
 Add these GitHub repository secrets:
 
 - `SUPABASE_PUBLISHABLE_KEY`: production publishable key.
-- `SUPABASE_ACCESS_TOKEN`: scoped Supabase CLI access token.
+- `SUPABASE_ACCESS_TOKEN`: Supabase access token with permission to read the project's pooler configuration.
 - `SUPABASE_DB_PASSWORD`: password for the same project.
 - `VERCEL_TOKEN`: token allowed to deploy this project.
 
@@ -46,7 +46,7 @@ Require a pull request, an approving review, and the successful `CI / verify` ch
 
 1. Merge reviewed code to `main` only after CI passes. The workflow listens for a successful CI run on `main`. A manual run is accepted only from `main` and requires the repository owner as actor plus successful CI for that exact SHA.
 2. For the initial release, leave `PRODUCTION_RELEASES_ENABLED` unset/false and manually run `Deploy Production` with `operation=deploy`. Inspect the workflow SHA, migration diff, project references, backup recency and rollback notes before triggering. After successful smoke tests, set the variable to `true` to enable routine automated releases.
-3. The workflow verifies the Supabase URL and Vercel project ID/name/alias. It runs `supabase db push --remote=<project-ref> --dry-run`, then applies only migrations for that exact project before building or deploying application code. Vault updates are skipped. Migrations must remain backward compatible with the currently deployed app. A failed migration stops the workflow before deployment.
+3. The workflow verifies the Supabase URL and Vercel project ID/name/alias. It resolves the Supabase project's primary session pooler through the Management API and connects over IPv4 with SSL. It runs `supabase db push --remote=<session-pooler-url> --dry-run`, then applies migrations for the same project before building or deploying application code. Vault updates are skipped. Migrations must remain backward compatible with the currently deployed app. A failed migration stops the workflow before deployment.
 4. The workflow builds with the linked production Vercel settings and deploys one prebuilt artifact through the Vercel CLI. Vercel Git deployments stay disabled to avoid duplicate deployments.
 5. The workflow tests the deployment URL and `https://blockf.vercel.app`. It writes its commit and result into the GitHub Actions summary.
 
