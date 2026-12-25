@@ -20,7 +20,7 @@ export type RosterGroup = {
 
 export const guestRosterLimit = 5;
 
-export function rosterGroups(players: RosterPlayer[]): RosterGroup[] {
+export function rosterGroups(players: RosterPlayer[], showAllGuests = false): RosterGroup[] {
   const members = players.filter((player) => !player.is_guest);
   const positionGroups = Object.entries(positions)
     .map(([position, label]) => ({
@@ -31,12 +31,11 @@ export function rosterGroups(players: RosterPlayer[]): RosterGroup[] {
     .filter(({ players: entries }) => entries.length > 0);
   const unassigned = members.filter((player) => player.position === null);
   const guestPlayers = players.filter((player) => player.is_guest)
-    .sort((a, b) => (b.appearances ?? 0) - (a.appearances ?? 0) || a.name.localeCompare(b.name, "vi"))
-    .slice(0, guestRosterLimit);
+    .sort((a, b) => (b.appearances ?? 0) - (a.appearances ?? 0) || a.name.localeCompare(b.name, "vi"));
 
   return [
     ...positionGroups,
     ...(unassigned.length ? [{ key: "unassigned", label: "Chưa xếp vị trí", players: unassigned }] : []),
-    ...(guestPlayers.length ? [{ key: "guests", label: "Khách mời", players: guestPlayers }] : []),
+    ...(guestPlayers.length ? [{ key: "guests", label: "Khách mời", players: showAllGuests ? guestPlayers : guestPlayers.slice(0, guestRosterLimit) }] : []),
   ];
 }

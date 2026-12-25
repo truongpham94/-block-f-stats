@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 import { getAdminAccess } from "@/features/auth/access";
 import { accessMessage, unavailableMessage, type ActionResult } from "@/features/admin/labels";
-import { avatarTypes, isAvatarType, isValidAvatar, playerFormSchema, playerSlug } from "./validation";
+import { avatarTypes, isAvatarType, isValidAvatar, playerDeletionSchema, playerFormSchema, playerSlug } from "./validation";
 
 const staleMessage = "Cầu thủ này đã được thay đổi. Tải lại trang để dùng dữ liệu mới nhất.";
 
@@ -19,10 +20,11 @@ export async function savePlayer(input: unknown, formData: FormData): Promise<Ac
   const { client } = access;
   const { id, version, name, jerseyNumber, position, active, guest, removeAvatar } = parsed.data;
   const { data: previous, error: readError } = await client.from("players")
-    .select("avatar_path,version,slug")
+    .select("avatar_path,version,slug,is_deleted")
     .eq("id", id)
     .maybeSingle();
   if (readError) return { ok: false, message: unavailableMessage };
+  if (previous?.is_deleted) return { ok: false, message: "Hãy khôi phục cầu thủ trước khi sửa." };
 
   const file = formData.get("avatar");
   if (file !== null && (!(file instanceof File) || !isAvatarType(file.type) || !(await isValidAvatar(file)))) {
@@ -83,4 +85,24 @@ export async function savePlayer(input: unknown, formData: FormData): Promise<Ac
   revalidatePath("/admin/players");
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function setPlayerDeleted(input: unknown): Promise<string> {
+  const access = await getAdminAccess();
+  if (access.status !== "authorized") {
+    return access.status === "unavailable" ? unavailableMessage : accessMessage;
+  }
+
+  const parsed = playerDeletionSchema.safeParse(input);
+  if (!parsed.success) return "Thông tin cầu thủ không hợp lệ.";
+
+  const { client } = access;
+  const { id, version, deleted } = parsed.data;
+  const { error } = await client.rpc("set_player_deleted", { player_id: id, expected_version: version, deleted });
+  if (error?.message === "stale_player") return staleMessage;
+  if (error?.message === "admin_required") return accessMessage;
+  if (error) return unavailableMessage;
+
+  revalidatePath("/", "layout");
+  redirect(`/admin/players?status=${deleted ? "deleted" : "restored"}`, RedirectType.replace);
 }

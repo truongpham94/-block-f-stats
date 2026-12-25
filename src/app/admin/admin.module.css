@@ -514,6 +514,16 @@
   text-align: center;
 }
 
+.attackStats {
+  margin-top: 6px;
+}
+
+.attackStats summary {
+  display: list-item;
+  align-content: center;
+  cursor: pointer;
+}
+
 .playerStats {
   display: grid;
   gap: 5px;

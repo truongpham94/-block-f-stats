@@ -106,6 +106,38 @@ test("both leaderboard tabs share period filters and show seeded standings", asy
   await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
 });
 
+test("CAP lists official players with consecutive row numbers even in a period with no CAP appearances", async ({ page }) => {
+  await page.goto("/leaderboards?year=2099&tab=captains");
+  const rows = page.getByRole("table", { name: "Xếp hạng đội trưởng" }).locator("tbody tr");
+  await expect(rows.nth(2)).toBeVisible();
+  const firstRows = await rows.evaluateAll((entries) => entries.slice(0, 3).map((row) => {
+    const cells = row.querySelectorAll("td");
+    return { label: cells[0].textContent?.trim(), appearances: cells[1].textContent?.trim(), winRate: cells[5].textContent?.trim() };
+  }));
+  expect(firstRows).toHaveLength(3);
+  for (const [index, row] of firstRows.entries()) {
+    expect(row.label).toMatch(new RegExp(`^${index + 1}\\. `));
+    expect(row.appearances).toBe("0");
+    expect(row.winRate).toBe("—");
+  }
+});
+
+test("dashboard highlights goalkeepers for the selected season", async ({ page }) => {
+  await page.goto("/?year=2026");
+  const keepers = page.getByRole("region", { name: "GK xuất sắc" });
+  await expect(keepers.getByRole("link").first()).toBeVisible();
+  const ranks = (await keepers.getByRole("link").allTextContents()).map((row) => {
+    const cleanSheets = row.match(/(\d+) trận giữ sạch lưới/u)?.[1];
+    const concededRate = row.match(/(\d+\.\d+) bàn\/trận/u)?.[1];
+    return { cleanSheets: Number(cleanSheets), concededRate: Number(concededRate) };
+  });
+  for (const { cleanSheets, concededRate } of ranks) {
+    expect(cleanSheets).toBeGreaterThanOrEqual(0);
+    expect(concededRate).toBeGreaterThanOrEqual(0);
+  }
+  expect(ranks).toEqual([...ranks].sort((a, b) => b.cleanSheets - a.cleanSheets || a.concededRate - b.concededRate));
+});
+
 test("empty periods and unknown players render friendly states", async ({ page, request }) => {
   await page.goto("/matches?year=2027&month=12");
   await expect(page.getByText("Chưa có trận đấu trong kỳ.")).toBeVisible();

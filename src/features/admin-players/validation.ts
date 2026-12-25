@@ -14,6 +14,12 @@ export const playerFormSchema = z.object({
 
 export type PlayerFormValues = z.infer<typeof playerFormSchema>;
 
+export const playerDeletionSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive().max(2147483647),
+  deleted: z.boolean(),
+});
+
 export const avatarMaxBytes = 2 * 1024 * 1024;
 
 export const avatarTypes = {

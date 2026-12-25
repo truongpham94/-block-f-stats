@@ -17,11 +17,18 @@ export type RosterPlayer = {
   position: keyof typeof positions | null;
   is_active: boolean;
   is_guest: boolean;
+  is_deleted: boolean;
 };
 
 const teamColors = ["red", "blue"] as const;
 const teamIndices = [0, 1] as const;
-const statLabels = { goals: "Bàn", assists: "Kiến tạo", yellow_cards: "Thẻ vàng", red_cards: "Thẻ đỏ" } as const;
+const statLabels = { yellow_cards: "Thẻ vàng", red_cards: "Thẻ đỏ" } as const;
+const optionalStats = { goals_conceded: "Thủng lưới", minutes_played: "Phút thi đấu" } as const;
+const attackStats = { goals: "Bàn thắng", assists: "Kiến tạo" } as const;
+
+function optionalNumber(value: string | number | null | undefined) {
+  return value === "" || value == null ? null : Number(value);
+}
 
 export function MatchForm({ values, roster }: { values: MatchFormValues; roster: RosterPlayer[] }) {
   const router = useRouter();
@@ -115,11 +122,11 @@ export function MatchForm({ values, roster }: { values: MatchFormValues; roster:
         <legend>Chia đội</legend>
         {roster.length ? (
           <ul className={styles.list}>
-            {roster.map(({ id, name, jersey_number, position, is_active, is_guest }) => (
+            {roster.map(({ id, name, jersey_number, position, is_active, is_guest, is_deleted }) => (
               <li key={id} className={`${styles.listItem} ${styles.assignment}`}>
                 <div className={styles.grow}>
                   <label className={styles.field} htmlFor={`team-assignment-${id}`}>{name}</label>
-                  <div className={styles.muted}>{[jersey_number === null ? "" : `#${jersey_number}`, position ? positions[position] : "", is_guest && "Vãng lai", !is_active && "Đã ngừng hoạt động"].filter(Boolean).join(" · ")}</div>
+                  <div className={styles.muted}>{[jersey_number === null ? "" : `#${jersey_number}`, position ? positions[position] : "", is_guest && "Khách mời", is_deleted ? "Đã xóa" : !is_active && "Đã ngừng hoạt động"].filter(Boolean).join(" · ")}</div>
                 </div>
                 <select id={`team-assignment-${id}`} value={assignments.get(id) ?? ""} onChange={(event) => assignPlayer(id, event.target.value)}>
                   <option value="">Không đá</option>
@@ -161,6 +168,15 @@ export function MatchForm({ values, roster }: { values: MatchFormValues; roster:
               <fieldset className={styles.playerStats} key={player.id}>
                 <legend>{names.get(player.player_id)}</legend>
                 <div className={styles.statFields}>
+                  {(Object.keys(optionalStats) as (keyof typeof optionalStats)[]).map((stat) => (
+                    <label className={styles.field} key={stat}>
+                      {optionalStats[stat]}
+                      <input type="number" min={0} step={1} placeholder="—"
+                        {...register(`teams.${index}.players.${playerIndex}.${stat}`, { setValueAs: optionalNumber })}
+                        aria-label={`${optionalStats[stat]} của ${names.get(player.player_id)}`}
+                        aria-invalid={!!teamErrors?.players?.[playerIndex]?.[stat]} />
+                    </label>
+                  ))}
                   {Object.entries(statLabels).map(([rawStat, label]) => {
                     const stat = rawStat as keyof typeof statLabels;
                     return (
@@ -179,6 +195,20 @@ export function MatchForm({ values, roster }: { values: MatchFormValues; roster:
                     );
                   })}
                 </div>
+                <details className={styles.attackStats} open={teamErrors?.players?.[playerIndex]?.goals || teamErrors?.players?.[playerIndex]?.assists ? true : undefined}>
+                  <summary className={styles.textLink}>Bàn thắng và kiến tạo</summary>
+                  <div className={styles.grid}>
+                    {(Object.keys(attackStats) as (keyof typeof attackStats)[]).map((stat) => (
+                      <label className={styles.field} key={stat}>
+                        {attackStats[stat]}
+                        <input type="number" min={0} step={1} required
+                          {...register(`teams.${index}.players.${playerIndex}.${stat}`, { valueAsNumber: true })}
+                          aria-label={`${attackStats[stat]} của ${names.get(player.player_id)}`}
+                          aria-invalid={!!teamErrors?.players?.[playerIndex]?.[stat]} />
+                      </label>
+                    ))}
+                  </div>
+                </details>
               </fieldset>
             ))}
             {!team.players.length && <p className={styles.muted}>Chưa chọn cầu thủ.</p>}

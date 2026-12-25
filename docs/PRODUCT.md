@@ -6,7 +6,7 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 
 | Screen/state | Route | Requirements |
 |---|---|---|
-| Club dashboard | / | Club header, season overview, latest result, goals and assists podium top 3 plus ranks 4–5, CAP highlights, roster grouped by position |
+| Club dashboard | / | Club header, season overview, latest result, goals and assists podium top 3 plus ranks 4–5, CAP and goalkeeper highlights, roster grouped by position |
 | Players | /players | Search name/number, filter position, clickable player cards |
 | Profile overview | /players/[slug]?tab=overview | Hero, season metrics, G+A, recent form, trend, CAP summary, latest match |
 | Profile individual | ?tab=personal | Goals, assists, per-match averages, scoring frequency, braces, hat-tricks, discipline, W/D/L |
@@ -15,21 +15,22 @@ A Vietnamese mobile-first public football club website for about 30 members. Eac
 | Matches | /matches | Latest first, date filters, score cards |
 | Match details | /matches/[id] | Score, both captains, both lineups, individual statistics |
 | Player leaderboard | /leaderboards?tab=players | Sort goals, assists, appearances, cards; season/month filter |
-| CAP leaderboard | /leaderboards?tab=captains | Appearances as CAP, W/D/L, win rate |
+| CAP leaderboard | /leaderboards?tab=captains | Appearances as CAP, W/D/L, win rate, and all current official players, including those with zero CAP appearances |
 | Admin login | /admin/login | Email/password, no public registration |
 | Admin dashboard | /admin | Quick links, totals |
-| Manage players | /admin/players | Create/edit, avatar, activate/deactivate, mark guest players |
+| Manage players | /admin/players | Create/edit, avatar, activate/deactivate, mark guest players, soft-delete and restore players |
 | Manage matches | /admin/matches | List, draft/published, edit/delete confirmation |
-| New match | /admin/matches/new | Date, team selection, captains, score, stats, validation |
+| New match | /admin/matches/new | Date, team selection, captains, score, stats with optional minutes and goals conceded for each player, validation |
 | Edit match | /admin/matches/[id]/edit | Reuse create form, prefilled, atomic update |
 | Reports | /admin/reports | Season/month, authenticated XLSX download; CSV optional |
 
 ## Rules
 - Only published matches contribute to statistics. Count appearances even with zero goals. Players cannot appear twice in one match; captain must be a participant on that team. Nonnegative integer statistics. Final score equals credited goals plus opponent own goals; own goals do not count as personal goals. Assists cannot exceed team credited goals (assuming at most one assist per goal).
 - Win rate = wins / appearances; CAP win rate = wins as CAP / CAP appearances; no denominator => display em dash. CAP points = 3W+D; PPG = points/CAP appearances. G+A = goals+assists; contribution = G+A / team goals across appearances. Never infer xG from goals alone.
-- Proposed defaults to confirm: calendar-year seasons, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Do not delete referenced players.
-- CAP statistics and highlights include every captain with at least one CAP appearance in the selected period.
-- Guest players are explicitly tagged in Admin, roster, player profiles, lineups and exports. Guest statistics count normally, but guests receive no rank in player or captain leaderboards. The roster shows a separate `Khách mời` group with up to five guests who have the most appearances in the selected period. Guest players remain excluded from the active club-member count.
+- Proposed defaults to confirm: calendar-year seasons, tied primary metrics share rank, deterministic secondary display ordering, flexible team size, inactive players retain history. Soft-deleted players are excluded from current rosters and new lineups. Existing lineups, stats, and avatars are retained. Public profiles remain accessible for players with published appearances, and restoration preserves the previous activity state.
+- CAP statistics and highlights include every captain with at least one CAP appearance in the selected period. Official players without a CAP appearance follow ranked captains in the CAP table. The tables display consecutive row numbers and preserve shared statistical ranks.
+- Goalkeeper highlights rank official goalkeepers by clean sheets, then goals conceded per match with recorded or inferable data. When a team has one goalkeeper in the lineup, the opponent's score supplies an unrecorded goals-conceded value. A team clean sheet also implies zero goals conceded for its goalkeepers. Missing minutes remain unknown.
+- Guest players are tagged as `Khách mời` in Admin, roster, player profiles, lineups and exports. Guest statistics count normally, but guests receive no rank in player or captain leaderboards. The dashboard lists all non-deleted guests together. The directory shows up to five guests with the most appearances in the selected period. Guest players remain excluded from the active club-member count.
 - All period filters use match date (Asia/Ho_Chi_Minh calendar date). Profile and leaderboards must agree. Empty/loading/error states in Vietnamese. Match edits invalidate relevant reads. No payments, attendance, fixed clubs, or native app in MVP.
 
 ## UI

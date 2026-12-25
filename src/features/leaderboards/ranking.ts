@@ -22,3 +22,11 @@ export function orderByRank(players: PlayerStats[], field: RankField) {
     a.player.player_id.localeCompare(b.player.player_id),
   );
 }
+
+export function captainStandings(players: PlayerStats[]) {
+  const ranked = orderByRank(players, "captain_rank");
+  const unranked = players
+    .filter((player) => !player.is_guest && !player.is_deleted && player.captain_rank === null)
+    .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.player_id.localeCompare(b.player_id));
+  return [...ranked, ...unranked.map((player) => ({ player, rank: null }))];
+}
