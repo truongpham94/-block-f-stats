@@ -12,6 +12,8 @@ const appearanceSchema = z.object({
   assists: statistic,
   yellow_cards: statistic,
   red_cards: statistic,
+  minutes_played: statistic.nullable().optional(),
+  goals_conceded: statistic.nullable().optional(),
 });
 
 const teamSchema = z.object({
@@ -55,6 +57,9 @@ export const matchFormSchema = z.object({
     if (assists > goals) {
       context.addIssue({ code: "custom", path: ["teams", index, "players"], message: `Kiến tạo đội ${color} không được vượt quá số bàn cầu thủ ghi.` });
     }
+    if (team.players.some(({ goals_conceded }) => (goals_conceded ?? 0) > match.teams[1 - index].score)) {
+      context.addIssue({ code: "custom", path: ["teams", index, "players"], message: `Số bàn thủng lưới của cầu thủ đội ${color} vượt quá tỷ số đối phương.` });
+    }
   });
 });
 
@@ -62,7 +67,7 @@ export type MatchFormValues = z.infer<typeof matchFormSchema>;
 export type MatchAppearance = z.infer<typeof appearanceSchema>;
 
 export function emptyAppearance(player_id: string): MatchAppearance {
-  return { player_id, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0 };
+  return { player_id, goals: 0, assists: 0, yellow_cards: 0, red_cards: 0, minutes_played: null, goals_conceded: null };
 }
 
 export function emptyTeam(color: "red" | "blue"): z.infer<typeof teamSchema> {

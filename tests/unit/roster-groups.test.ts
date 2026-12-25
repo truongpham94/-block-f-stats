@@ -32,6 +32,9 @@ describe("rosterGroups", () => {
     expect(guestGroup?.players.map(({ slug }) => slug)).toEqual([
       "guest-7", "guest-6", "guest-5", "guest-4", "guest-3",
     ]);
+    expect(rosterGroups(players, true).find(({ key }) => key === "guests")?.players.map(({ slug }) => slug)).toEqual([
+      "guest-7", "guest-6", "guest-5", "guest-4", "guest-3", "guest-2", "guest-1",
+    ]);
     expect(groups.filter(({ key }) => key !== "guests").flatMap(({ players: entries }) => entries.map(({ slug }) => slug)))
       .not.toContain("guest-1");
     expect(groups.find(({ key }) => key === "unassigned")?.players.map(({ slug }) => slug)).toEqual(["member-unassigned"]);

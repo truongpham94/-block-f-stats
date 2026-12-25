@@ -13,16 +13,20 @@ export function PlayerCard({ player, href }: { player: RosterPlayer; href: strin
     <Link href={href} className="tile player-card">
       <Avatar name={player.name} src={player.avatar} size={52} />
       <b>{player.name}</b>
-      {player.is_guest && <span className="guest-badge">Vãng lai</span>}
+      {player.is_guest && <span className="guest-badge">Khách mời</span>}
       {detail && <small>{detail}</small>}
     </Link>
   );
 }
 
-export function GroupedRoster({ players, href }: { players: RosterPlayer[]; href: (slug: string) => string }) {
+export function GroupedRoster({ players, href, showAllGuests }: {
+  players: RosterPlayer[];
+  href: (slug: string) => string;
+  showAllGuests?: boolean;
+}) {
   if (!players.length) return <EmptyState message="Không tìm thấy cầu thủ." />;
 
-  const groups = rosterGroups(players);
+  const groups = rosterGroups(players, showAllGuests);
   return groups.map(({ key, label, players: entries }) => (
       <section key={key} aria-label={label}>
         <div className="section">

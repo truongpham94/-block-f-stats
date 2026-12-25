@@ -79,7 +79,7 @@ const snapshotSchema = z.object({
 
 type ReportSnapshot = z.infer<typeof snapshotSchema>;
 export type ReportData = Omit<ReportSnapshot, "players"> & {
-  players: (ReportSnapshot["players"][number] & { is_guest: boolean })[];
+  players: (ReportSnapshot["players"][number] & { is_guest: boolean; is_deleted: boolean })[];
 };
 
 export async function getReportData(client: Awaited<ReturnType<typeof createClient>>, period: Period): Promise<ReportData> {
@@ -87,11 +87,14 @@ export async function getReportData(client: Awaited<ReturnType<typeof createClie
   if (error) throw new Error("Report snapshot could not be loaded");
   const snapshot = snapshotSchema.parse(data);
   const { data: tags, error: tagError } = await client.from("players")
-    .select("id,is_guest").in("id", snapshot.players.map(({ player_id }) => player_id));
+    .select("id,is_guest,is_deleted").in("id", snapshot.players.map(({ player_id }) => player_id));
   if (tagError) throw new Error("Player tags could not be loaded for the report");
-  const guestById = new Map(tags.map(({ id, is_guest }) => [id, is_guest]));
+  const tagsById = new Map(tags.map((tag) => [tag.id, tag]));
   return {
     ...snapshot,
-    players: snapshot.players.map((player) => ({ ...player, is_guest: guestById.get(player.player_id) ?? false })),
+    players: snapshot.players.map((player) => {
+      const tag = tagsById.get(player.player_id);
+      return { ...player, is_guest: tag?.is_guest ?? false, is_deleted: tag?.is_deleted ?? false };
+    }),
   };
 }

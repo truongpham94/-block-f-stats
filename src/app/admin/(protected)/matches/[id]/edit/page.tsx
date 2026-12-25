@@ -15,9 +15,9 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
 
   const [match, roster] = await Promise.all([
     client.from("matches")
-      .select("id,played_on,venue,status,version,match_notes(notes),match_teams(color,score,own_goals_received,captain_id,match_players(player_id,goals,assists,yellow_cards,red_cards))")
+      .select("id,played_on,venue,status,version,match_notes(notes),match_teams(color,score,own_goals_received,captain_id,match_players(player_id,goals,assists,yellow_cards,red_cards,minutes_played,goals_conceded))")
       .eq("id", id).maybeSingle(),
-    client.from("players").select("id,name,jersey_number,position,is_active,is_guest").order("name").order("id"),
+    client.from("players").select("id,name,jersey_number,position,is_active,is_guest,is_deleted").order("name").order("id"),
   ]);
 
   if (match.error || roster.error) throw new Error("Match editing data could not be loaded");
@@ -45,7 +45,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <AdminHeading action={<Link className={styles.textLink} href="/admin/matches">Quay lại</Link>}>Sửa kết quả</AdminHeading>
-      <MatchForm key={`${id}-${version}`} values={values} roster={roster.data.filter(({ id, is_active }) => is_active || assignedIds.has(id))} />
+      <MatchForm key={`${id}-${version}`} values={values} roster={roster.data.filter(({ id, is_active, is_deleted }) => (is_active && !is_deleted) || assignedIds.has(id))} />
     </>
   );
 }

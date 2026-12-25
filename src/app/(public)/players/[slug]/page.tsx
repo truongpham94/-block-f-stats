@@ -49,6 +49,12 @@ export default async function PlayerProfile({ params, searchParams }: {
   const [stats, members] = await Promise.all([playerStats(client, period), activeMembers(client)]);
   const player = stats.find((entry) => entry.slug === slug);
   if (!player) notFound();
+  if (player.is_deleted) {
+    const { data: history, error } = await client.from("published_appearances")
+      .select("match_id").eq("player_id", player.player_id).limit(1);
+    if (error) throw error;
+    if (!history.length) notFound();
+  }
 
   const { rows, hasNext } = await playerAppearances(client, period, player.player_id, {
     page: tab === "matches" || tab === "captain" ? page : 1,

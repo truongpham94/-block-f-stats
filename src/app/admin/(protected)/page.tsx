@@ -14,7 +14,7 @@ const actions = [
 export default async function AdminPage() {
   const { client } = await requireAdmin();
   const [players, matches, drafts] = await Promise.all([
-    client.from("players").select("id", { head: true, count: "exact" }),
+    client.from("players").select("id", { head: true, count: "exact" }).eq("is_deleted", false),
     client.from("matches").select("id", { head: true, count: "exact" }),
     client.from("matches").select("id", { head: true, count: "exact" }).eq("status", "draft"),
   ]);

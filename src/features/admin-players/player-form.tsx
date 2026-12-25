@@ -97,7 +97,7 @@ export function PlayerForm({ values, hasAvatar }: { values: PlayerFormValues; ha
       </label>
       <label className={styles.toggle}>
         <input {...register("guest")} type="checkbox" />
-        Cầu thủ vãng lai
+        Khách mời
       </label>
       <p className={styles.hint}>Đánh dấu khách mời thi đấu, không thuộc đội hình chính thức của CLB.</p>
       {errors.root?.message && <p className={styles.error} role="alert">{errors.root.message}</p>}

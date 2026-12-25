@@ -5,11 +5,14 @@ Work sequentially. Estimates are planning ranges for one developer, not commitme
 - [x] M0 Foundation (4–6h): initialize Next.js, pnpm, TS strict, Tailwind, shadcn, Supabase CLI, environment example, CI. Gate: local app boots, lint/typecheck pass, no secrets committed.
 - [x] M1 Database & security (6–10h): migrations, grants, RLS, admin auth, fixtures and generated types. Gate: fresh reset reproducible; anonymous/admin/non-admin policy tests pass.
 - [x] M2 Match & player admin (10–14h): login, player CRUD/avatar, match form, save/delete RPC, stale version handling. Gate: atomic rollback, duplicate players, invalid CAP, score mismatch and unauthorized writes tested.
+  - [x] Player deletion follow-up: verify administrator-only soft deletion and restoration, preserved lineups and avatars, stale versions, and exclusion from new lineups. Verified with pgTAP and the admin Playwright suite at mobile width.
 - [x] M3 Statistics engine (8–12h): shared projection and period-filtered RPCs. Gate: fixture assertions for W/D/L, own goals, no appearances, ties, CAP, draft exclusion, edit/delete consistency.
 - [x] M4 Design system (6–10h): logo, tokens, header, nav, card/podium/score/hero components. Gate: screenshots at 360, 390, 430 and desktop; no overflow and accessible interaction.
 - [x] M5 Public pages (8–12h): dashboard, roster, matches, match detail. Gate: link navigation, filtering and empty states verified.
 - [x] M6 Player profile (8–12h): all four tabs, charts, match expansion, CAP comparison. Gate: query params persist on refresh and values match SQL fixtures.
 - [x] M7 Leaderboards/reports (6–10h): two ranking tabs and XLSX. Gate: stable ties, correct period, report matches public figures; admin-only export.
+  - [x] Roster and standings follow-up: show all dashboard guests, include official players without captain appearances, and display consecutive row numbers alongside shared statistical ranks. Verified with unit and browser tests.
+  - [x] Goalkeeper statistics follow-up: record per-player minutes and goals conceded, retain existing attacking stats in match editing, and rank goalkeeper highlights by clean sheets followed by goals conceded per match. Verified with pgTAP and browser tests.
 - [x] M8 Release (6–10h): E2E, accessibility, visual review, local database restore drill, GitHub Actions production release and weekly encrypted backup workflows, production checklist. Gate: all local checks pass. Initial production release remains owner-approved.
 
 Total estimated development effort: 62–96 hours excluding learning, design revisions and external setup. Run lint, typecheck, Vitest, Supabase DB tests (pgTAP), Playwright, production build. Record actual evidence in PRs. Use synthetic data only in fixtures; production starts clean. Verify backup and image restore procedures before launch.

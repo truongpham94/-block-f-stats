@@ -33,6 +33,7 @@ select ok(not has_function_privilege('public.delete_match(uuid,integer)', 'execu
 select ok(not has_function_privilege('public.replace_demo_dataset_with_roster(jsonb)', 'execute'), 'anonymous cannot replace the demo dataset');
 select ok(not has_function_privilege('public.cleanup_replaced_demo_metadata()', 'execute'), 'anonymous cannot clean demo metadata');
 select ok(not has_function_privilege('public.save_player(jsonb,integer)', 'execute'), 'anonymous cannot call player save');
+select ok(not has_function_privilege('public.set_player_deleted(uuid,integer,boolean)', 'execute'), 'anonymous cannot delete or restore players');
 select ok(not has_function_privilege('public.report_snapshot(date,date)', 'execute'), 'anonymous cannot export reports');
 select ok(not has_table_privilege('public.match_notes', 'select'), 'anonymous cannot read match notes');
 select ok(not has_table_privilege('public.matches', 'insert'), 'anonymous cannot write matches directly');
@@ -55,10 +56,13 @@ select throws_ok($$select public.cleanup_replaced_demo_metadata()$$,
   '42501', 'admin_required', 'authenticated non-admin cannot clean demo metadata');
 select throws_ok($$select public.save_player('{}'::jsonb)$$,
   '42501', 'admin_required', 'authenticated non-admin cannot save players');
+select throws_ok($$select public.set_player_deleted('a2000000-0000-4000-8000-000000000004', 1, true)$$,
+  '42501', 'admin_required', 'authenticated non-admin cannot delete or restore players');
 select throws_ok($$select public.report_snapshot('2038-01-01', '2038-12-31')$$,
   '42501', 'admin_required', 'authenticated non-admin cannot export reports');
 select ok(not has_table_privilege('public.admin_users', 'insert'), 'authenticated accounts cannot grant admin membership');
 select ok(not has_table_privilege('public.players', 'update'), 'authenticated accounts cannot bypass the player RPC');
+select ok(not has_table_privilege('public.players', 'delete'), 'authenticated accounts cannot delete players directly');
 select ok(not has_table_privilege('public.matches', 'update'), 'authenticated accounts cannot bypass the match RPC');
 select ok(not has_table_privilege('public.match_teams', 'insert'), 'authenticated accounts cannot bypass score checks');
 select ok(not has_table_privilege('public.match_players', 'delete'), 'authenticated accounts cannot bypass lineup checks');
@@ -236,9 +240,18 @@ select results_eq($$select a.appearances, a.win_rate, a.contribution_rate, a.cap
 
 reset role;
 set local role authenticated;
+select is(public.set_player_deleted('a2000000-0000-4000-8000-000000000001', 1, true), true,
+  'an administrator can soft-delete a published match captain');
+select throws_ok($$select public.save_match(current_setting('block_f.match_1')::jsonb
+  || '{"id":"a4000000-0000-4000-8000-000000000098"}')$$,
+  '22023', 'deleted_player_in_lineup', 'an archived player cannot be added to a new lineup');
+select is((select captain_appearances from public.stats_players('2038-01-01','2038-12-31') where slug = 'fixture-a'),
+  3::bigint, 'a soft-deleted captain retains published statistics');
 select is(public.save_match(jsonb_set(jsonb_set(current_setting('block_f.match_1')::jsonb,
   '{teams,0,score}', '3'), '{teams,0,players,0,goals}', '2'), 1),
-  'a4000000-0000-4000-8000-000000000001'::uuid, 'existing version can be edited');
+  'a4000000-0000-4000-8000-000000000001'::uuid, 'an existing lineup can retain an archived player when edited');
+select is(public.set_player_deleted('a2000000-0000-4000-8000-000000000001', 2, false), true,
+  'restoring a published match captain succeeds');
 select throws_ok($$select public.save_match(current_setting('block_f.match_1')::jsonb, 1)$$,
   'P0001', 'stale_match', 'second edit from the same original version is stale');
 select throws_ok($$select public.delete_match('a4000000-0000-4000-8000-000000000001', 1)$$,
@@ -278,6 +291,24 @@ select throws_ok($$select public.save_player(current_setting('block_f.player')::
   'P0001', 'stale_player', 'player compare and swap protects a newer edit');
 select is((select is_active from public.players where slug = 'fixture-new'), false, 'deactivated player remains in directory data');
 select is((select is_guest from public.players where slug = 'fixture-new'), false, 'admin edit removes guest marker');
+select throws_ok($$select public.set_player_deleted('a2000000-0000-4000-8000-000000000005', 2, true)$$,
+  'P0001', 'stale_player', 'a stale player delete is rejected');
+select throws_ok($$select public.set_player_deleted('a2000000-0000-4000-8000-000000000005', null, true)$$,
+  'P0001', 'stale_player', 'deletion requires a current player version');
+select is(public.set_player_deleted('a2000000-0000-4000-8000-000000000005', 3, true), true,
+  'admin can soft-delete an inactive player');
+select throws_ok($$select public.set_player_deleted('a2000000-0000-4000-8000-000000000005', 3, false)$$,
+  'P0001', 'stale_player', 'a stale player restore is rejected');
+select throws_ok($$select public.save_player(current_setting('block_f.player')::jsonb, 4)$$,
+  'P0001', 'stale_player', 'player edits require restoration');
+select is(public.save_player(current_setting('block_f.player')::jsonb),
+  'a2000000-0000-4000-8000-000000000005'::uuid, 'a delayed create retry still returns its original identifier');
+select is((select is_deleted from public.players where slug = 'fixture-new'), true,
+  'a delayed create retry does not restore the player');
+select is(public.set_player_deleted('a2000000-0000-4000-8000-000000000005', 4, false), true,
+  'admin can restore an inactive player');
+select is((select is_active from public.players where slug = 'fixture-new'), false,
+  'restoration preserves the previous inactive state');
 
 select set_config('block_f.guest_player_rank', '{
   "id":"a2000000-0000-4000-8000-000000000006","slug":"fixture-guest-rank","name":"Fixture Guest Rank",
@@ -303,6 +334,43 @@ select results_eq($$select a.appearances, a.goals, a.goals_rank, a.assists_rank,
   'guest appearance and personal statistics remain while every ranking is blank');
 select is((select a.goals_rank from public.stats_players('2038-01-01','2038-12-31') a where a.slug = 'fixture-b'),
   1::bigint, 'guest goals do not push club members down the leaderboard');
+
+select public.save_player(jsonb_build_object('id', id, 'slug', slug, 'name', slug, 'is_active', true, 'position', 'goalkeeper'))
+from (values
+  ('a2000000-0000-4000-8000-000000000007', 'fixture-keeper-a'),
+  ('a2000000-0000-4000-8000-000000000008', 'fixture-keeper-b')
+) as keepers(id, slug);
+select set_config('block_f.keeper_match', '{
+  "id":"a4000000-0000-4000-8000-000000000008", "played_on":"2038-04-01", "status":"published",
+  "teams":[
+    {"color":"red","score":0,"own_goals_received":0,"captain_id":"a2000000-0000-4000-8000-000000000007","players":[
+      {"player_id":"a2000000-0000-4000-8000-000000000007","goals":0,"assists":0,"yellow_cards":0,"red_cards":0,"minutes_played":45}
+    ]},
+    {"color":"blue","score":1,"own_goals_received":0,"captain_id":"a2000000-0000-4000-8000-000000000008","players":[
+      {"player_id":"a2000000-0000-4000-8000-000000000008","goals":1,"assists":0,"yellow_cards":0,"red_cards":0}
+    ]}
+  ]
+}', true);
+select is(public.save_match(current_setting('block_f.keeper_match')::jsonb),
+  'a4000000-0000-4000-8000-000000000008'::uuid, 'a match can record optional individual minutes');
+select throws_ok($$select public.save_match(jsonb_set(current_setting('block_f.keeper_match')::jsonb,
+    '{teams,0,players,0,goals_conceded}', '2'), 1)$$,
+  '22023', 'invalid_goals_conceded', 'individual goals conceded cannot exceed opponent score');
+select throws_ok($$select public.save_match(jsonb_set(current_setting('block_f.keeper_match')::jsonb,
+    '{teams,0,players,0,minutes_played}', '0.5'), 1)$$,
+  '22023', 'invalid_stats', 'minutes must be a nonnegative whole number');
+select is(public.save_match(current_setting('block_f.keeper_match')::jsonb #- '{teams,0,players,0,minutes_played}', 1),
+  'a4000000-0000-4000-8000-000000000008'::uuid, 'older match writes preserve recorded minutes');
+select is(public.save_match(current_setting('block_f.keeper_match')::jsonb
+    || '{"id":"a4000000-0000-4000-8000-000000000009","status":"draft"}'),
+  'a4000000-0000-4000-8000-000000000009'::uuid, 'keeper statistics can be saved to a draft');
+reset role;
+set local role anon;
+select results_eq($$select minutes_played, goals_conceded, matches_recorded, clean_sheets, goals_conceded_per_match
+    from public.stats_goalkeepers('2038-04-01','2038-04-30') order by player_id$$,
+  $$values (45::bigint, 1::bigint, 1::bigint, 0::bigint, 1::numeric),
+           (null::bigint, 0::bigint, 1::bigint, 1::bigint, 0::numeric)$$,
+  'goalkeeper totals infer single-keeper scores, preserve unknown minutes and exclude drafts');
 
 reset role;
 select * from finish();

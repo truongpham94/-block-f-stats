@@ -5,7 +5,7 @@ import { EmptyState, PageHeading, Tabs } from "@/components/shared/page-elements
 import { QuerySelect } from "@/components/shared/query-select";
 import { SeasonFilter } from "@/components/shared/season-filter";
 import { LeaderboardPodium } from "@/features/leaderboards/leaderboard-podium";
-import { orderByRank, playerMetrics } from "@/features/leaderboards/ranking";
+import { captainStandings, orderByRank, playerMetrics } from "@/features/leaderboards/ranking";
 import { queryHref, showPercent } from "@/features/statistics/presentation";
 import { activeMembers, avatarUrl, playerStats } from "@/features/statistics/public-data";
 import { firstParam, getPeriod, periodParams, type SearchParams } from "@/lib/period";
@@ -25,9 +25,10 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
   const filters = { ...params, tab, ...(tab === "players" ? { metric } : {}) };
   const [stats, members] = await Promise.all([playerStats(client, period), activeMembers(client)]);
   const sort = playerMetrics[metric];
-  const leaders = orderByRank(stats, tab === "players" ? sort.rank : "captain_rank");
+  const rankedPlayers = tab === "players" ? orderByRank(stats, sort.rank) : [];
+  const leaders = tab === "players" ? rankedPlayers : captainStandings(stats);
   const href = (slug: string) => queryHref(`/players/${slug}`, { ...params, tab: tab === "captains" ? "captain" : "overview" });
-  const podium = leaders.filter(({ player }) => player[sort.value] > 0).slice(0, 5);
+  const podium = rankedPlayers.filter(({ player }) => player[sort.value] > 0).slice(0, 5);
 
   return (
     <>
@@ -58,7 +59,7 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
               <thead>
                 {tab === "players" ? (
                   <tr>
-                    <th scope="col">Cầu thủ</th>
+                    <th scope="col"><abbr title="Số thứ tự">STT</abbr> · Cầu thủ</th>
                     <th scope="col">Trận</th>
                     <th scope="col">Bàn</th>
                     <th scope="col"><abbr title="Kiến tạo">KT</abbr></th>
@@ -67,7 +68,7 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
                   </tr>
                 ) : (
                   <tr>
-                    <th scope="col">Cầu thủ</th>
+                    <th scope="col"><abbr title="Số thứ tự">STT</abbr> · Cầu thủ</th>
                     <th scope="col">CAP</th>
                     <th scope="col"><abbr title="Thắng">T</abbr></th>
                     <th scope="col"><abbr title="Hòa">H</abbr></th>
@@ -77,9 +78,9 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
                 )}
               </thead>
               <tbody>
-                {leaders.map(({ player, rank }) => (
+                {leaders.map(({ player, rank }, index) => (
                   <tr key={player.player_id}>
-                    <td><Link href={href(player.slug)}><span>{rank}. {player.name} {player.is_guest && <span className="guest-badge">Vãng lai</span>}</span></Link></td>
+                    <td><Link href={href(player.slug)}><span>{index + 1}. {player.name}{rank !== null && <><br /><small className="muted">Hạng {rank}</small></>}</span></Link></td>
                     {tab === "players" ? (
                       <>
                         <td>{player.appearances}</td><td>{player.goals}</td><td>{player.assists}</td>

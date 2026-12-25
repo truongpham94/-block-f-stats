@@ -17,7 +17,7 @@ type NullablePlayerStatsField =
   | "captain_rank" | "captain_highlight_rank";
 type PlayerStats = {
   [Field in keyof PlayerStatsResult]: Field extends NullablePlayerStatsField ? PlayerStatsResult[Field] | null : PlayerStatsResult[Field];
-} & { is_guest: boolean };
+} & { is_guest: boolean; is_deleted: boolean };
 type MatchStatus = Database["public"]["Enums"]["match_status"];
 
 export type { PlayerStats };
@@ -63,7 +63,7 @@ export function avatarUrl(client: Client, path: string | null) {
 
 export async function activeMembers(client: Client) {
   const { count, error } = await client.from("players").select("id", { count: "exact", head: true })
-    .eq("is_active", true).eq("is_guest", false);
+    .eq("is_active", true).eq("is_guest", false).eq("is_deleted", false);
   if (error) throw error;
   return count ?? 0;
 }
@@ -71,10 +71,13 @@ export async function activeMembers(client: Client) {
 export async function playerStats(client: Client, period: Range): Promise<PlayerStats[]> {
   const { data, error } = await client.rpc("stats_players", { from_date: period.from, to_date: period.to });
   if (error) throw error;
-  const { data: tags, error: tagError } = await client.from("players").select("id,is_guest").in("id", data.map(({ player_id }) => player_id));
+  const { data: tags, error: tagError } = await client.from("players").select("id,is_guest,is_deleted").in("id", data.map(({ player_id }) => player_id));
   if (tagError) throw tagError;
-  const guestById = new Map(tags.map(({ id, is_guest }) => [id, is_guest]));
-  return data.map((player) => ({ ...player, is_guest: guestById.get(player.player_id) ?? false }));
+  const tagsById = new Map(tags.map((tag) => [tag.id, tag]));
+  return data.map((player) => {
+    const tag = tagsById.get(player.player_id);
+    return { ...player, is_guest: tag?.is_guest ?? false, is_deleted: tag?.is_deleted ?? false };
+  });
 }
 
 export async function clubStats(client: Client, period: Range) {
@@ -82,6 +85,12 @@ export async function clubStats(client: Client, period: Range) {
   if (error) throw error;
   if (!data[0]) throw new Error("Club statistics RPC returned no row");
   return data[0];
+}
+
+export async function goalkeeperStats(client: Client, period: Range) {
+  const { data, error } = await client.rpc("stats_goalkeepers", { from_date: period.from, to_date: period.to });
+  if (error) throw error;
+  return data;
 }
 
 export async function matchList(client: Client, period: Range, page: number, pageSize = publicPageSize) {

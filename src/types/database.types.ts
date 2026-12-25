@@ -59,14 +59,14 @@ isOneToOne: true
                   ]
                 },"match_players": {
                   Row: {
-                    "assists": number,"goals": number,"id": string,"match_id": string,"match_team_id": string,"player_id": string,"red_cards": number,"yellow_cards": number
+                    "assists": number,"goals": number,"goals_conceded": number | null,"id": string,"match_id": string,"match_team_id": string,"minutes_played": number | null,"player_id": string,"red_cards": number,"yellow_cards": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assists"?: number,"goals"?: number,"id"?: string,"match_id": string,"match_team_id": string,"player_id": string,"red_cards"?: number,"yellow_cards"?: number
+                    "assists"?: number,"goals"?: number,"goals_conceded"?: number | null,"id"?: string,"match_id": string,"match_team_id": string,"minutes_played"?: number | null,"player_id": string,"red_cards"?: number,"yellow_cards"?: number
                   }
                   Update: {
-                    "assists"?: number,"goals"?: number,"id"?: string,"match_id"?: string,"match_team_id"?: string,"player_id"?: string,"red_cards"?: number,"yellow_cards"?: number
+                    "assists"?: number,"goals"?: number,"goals_conceded"?: number | null,"id"?: string,"match_id"?: string,"match_team_id"?: string,"minutes_played"?: number | null,"player_id"?: string,"red_cards"?: number,"yellow_cards"?: number
                   }
                   Relationships: [
                     {
@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"players": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"id": string,"is_active": boolean,"is_guest": boolean,"jersey_number": number | null,"name": string,"position": Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at": string,"version": number
+                    "avatar_path": string | null,"created_at": string,"id": string,"is_active": boolean,"is_deleted": boolean,"is_guest": boolean,"jersey_number": number | null,"name": string,"position": Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_guest"?: boolean,"jersey_number"?: number | null,"name": string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at"?: string,"version"?: number
+                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_deleted"?: boolean,"is_guest"?: boolean,"jersey_number"?: number | null,"name": string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug": string,"updated_at"?: string,"version"?: number
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_guest"?: boolean,"jersey_number"?: number | null,"name"?: string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug"?: string,"updated_at"?: string,"version"?: number
+                    "avatar_path"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_deleted"?: boolean,"is_guest"?: boolean,"jersey_number"?: number | null,"name"?: string,"position"?: Database["public"]['Enums']["player_position"] | null,"slug"?: string,"updated_at"?: string,"version"?: number
                   }
                   Relationships: [
                     
@@ -226,9 +226,17 @@ isOneToOne: false
 "save_player":
 { Args: { "expected_version"?: number,"payload": Json }; Returns: string
                            },
+"set_player_deleted":
+{ Args: { "deleted": boolean,"expected_version": number,"player_id": string }; Returns: boolean
+                           },
 "stats_club":
 { Args: { "from_date": string,"to_date": string }; Returns: {
               "assists": number,"goals": number,"matches": number,"players": number
+            }[]
+                           },
+"stats_goalkeepers":
+{ Args: { "from_date": string,"to_date": string }; Returns: {
+              "clean_sheets": number,"goals_conceded": number,"goals_conceded_per_match": number,"matches_recorded": number,"minutes_played": number,"player_id": string
             }[]
                            },
 "stats_players":
