@@ -7,6 +7,7 @@ import { Pagination } from "@/components/shared/pagination";
 import { QuerySelect } from "@/components/shared/query-select";
 import { SeasonFilter } from "@/components/shared/season-filter";
 import { CaptainPerformanceCard } from "@/features/captains/captain-performance-card";
+import { orderByRank } from "@/features/leaderboards/ranking";
 import { PlayerMatchCard } from "@/features/matches/player-match-card";
 import { PlayerHero } from "@/features/players/player-hero";
 import { PerformanceChart } from "@/features/statistics/performance-chart";
@@ -49,6 +50,9 @@ export default async function PlayerProfile({ params, searchParams }: {
   const [stats, members] = await Promise.all([playerStats(client, period), activeMembers(client)]);
   const player = stats.find((entry) => entry.slug === slug);
   if (!player) notFound();
+  const goalsRank = player.goals > 0 && player.goals_rank !== null
+    ? orderByRank(stats, "goals_rank").find((entry) => entry.player.player_id === player.player_id)?.rank
+    : undefined;
   if (player.is_deleted) {
     const { data: history, error } = await client.from("published_appearances")
       .select("match_id").eq("player_id", player.player_id).limit(1);
@@ -82,7 +86,7 @@ export default async function PlayerProfile({ params, searchParams }: {
       <ClubHeader members={members} homeHref={queryHref("/", periodQuery)} />
       <main id="main-content" className="public-main" tabIndex={-1}>
         <PageHeading title="Hồ sơ cầu thủ" back={queryHref("/players", periodQuery)} />
-        <PlayerHero player={player} avatar={avatarUrl(client, player.avatar_path)} />
+        <PlayerHero player={player} avatar={avatarUrl(client, player.avatar_path)} goalsRank={goalsRank} />
         <SeasonFilter period={period} path={path} params={tab === "matches" ? matchQuery : { tab }} />
         <Tabs label="Thống kê cầu thủ" links={(Object.entries(profileTabs) as [ProfileTab, string][]).map(([key, label]) => ({
           href: queryHref(path, { ...periodQuery, tab: key }), label, active: key === tab,

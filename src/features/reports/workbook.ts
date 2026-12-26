@@ -3,6 +3,7 @@ import "server-only";
 import ExcelJS from "exceljs";
 import type { Period } from "@/lib/period";
 import { colors, positions } from "@/features/admin/labels";
+import { orderByRank } from "@/features/leaderboards/ranking";
 import type { ReportData } from "./data";
 
 type ReportCell = string | number | null;
@@ -61,13 +62,16 @@ export async function buildReportWorkbook(data: ReportData, period: Period) {
   for (const index of [10, 16, 18]) players.getColumn(index).numFmt = "0.0%";
   for (const index of [11, 12]) players.getColumn(index).numFmt = "0.00";
 
+  const captainPlayers = data.players.filter(({ captain_appearances }) => captain_appearances > 0);
+  const rankedCaptains = orderByRank(captainPlayers, "captain_rank");
+  const otherCaptains = captainPlayers.filter((player) => player.is_guest || player.captain_rank === null)
+    .sort((a, b) => b.captain_appearances - a.captain_appearances)
+    .map((player) => ({ player, rank: null }));
   const captains = addSheet(workbook, "Đội trưởng", [
     "Cầu thủ", "Hạng", "Trận làm CAP", "Thắng", "Hòa", "Thua", "Tỷ lệ thắng", "Điểm CAP", "Điểm/trận",
     "Bàn đội ghi", "Bàn đội thủng", "Hiệu số", "Bàn cá nhân", "Kiến tạo cá nhân",
-  ], data.players.filter(({ captain_appearances }) => captain_appearances > 0)
-    .sort((a, b) => (a.captain_rank ?? Infinity) - (b.captain_rank ?? Infinity) || b.captain_appearances - a.captain_appearances)
-    .map((player) => [
-      player.name, player.captain_rank, player.captain_appearances, player.captain_wins, player.captain_draws,
+  ], [...rankedCaptains, ...otherCaptains].map(({ player, rank }) => [
+      player.name, rank, player.captain_appearances, player.captain_wins, player.captain_draws,
       player.captain_losses, player.captain_win_rate ?? "—", player.captain_points, player.captain_points_per_match ?? "—",
       player.captain_goals_for, player.captain_goals_against, player.captain_goal_difference, player.captain_goals, player.captain_assists,
     ]));

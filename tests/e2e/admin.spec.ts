@@ -10,7 +10,6 @@ const admin = { email: "admin@blockf.test", password: "BlockF-local-2027!" };
 const viewer = { email: "viewer@blockf.test", password: "BlockF-review-2027!" };
 const fixtureDate = "2027-04-23";
 const minhHai = "20000000-0000-4000-8000-000000000001";
-const manhMessi = "20000000-0000-4000-8000-000000000002";
 const report = "/admin/reports/download?year=2027&month=02";
 const avatar = {
   name: "avatar.png",
@@ -197,11 +196,11 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   await expect(editedRow.locator("img")).toHaveCount(0);
   expect((await page.request.get(oldAvatar)).ok()).toBe(false);
 
-  await page.goto("/admin/reports?year=2027&month=02");
+  await page.goto("/admin/reports?year=2026&month=02");
   const downloadEvent = page.waitForEvent("download");
   await page.getByRole("link", { name: "Tải Excel (.xlsx)" }).click();
   const download = await downloadEvent;
-  expect(download.suggestedFilename()).toBe("Block_F_2027-02.xlsx");
+  expect(download.suggestedFilename()).toBe("Block_F_2026-02.xlsx");
   const path = await download.path();
   if (!path) throw new Error("Expected a workbook download.");
   const workbook = new ExcelJS.Workbook();
@@ -219,6 +218,21 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   expect(exportedGuest?.getCell(2).value).toBe("Khách mời");
   expect(exportedGuest?.getCell(1).value).toBe(editedName);
   expect(exportedGuest?.getCell(1).type).toBe(ExcelJS.ValueType.String);
+
+  const exportedCaptains: string[][] = [];
+  workbook.getWorksheet("Đội trưởng")?.eachRow((row, index) => {
+    if (index > 1 && typeof row.getCell(2).value === "number") {
+      exportedCaptains.push([row.getCell(2).text, row.getCell(1).text]);
+    }
+  });
+  expect(exportedCaptains.length).toBeGreaterThan(1);
+  await page.goto("/leaderboards?year=2026&month=02&tab=captains");
+  const captainRows = page.getByRole("table", { name: "Xếp hạng đội trưởng" }).locator("tbody tr");
+  await expect(captainRows.first()).toBeVisible();
+  const publicCaptains = await captainRows.evaluateAll((rows, count) => rows.slice(0, count).map((row) =>
+    Array.from(row.querySelectorAll("td")).slice(0, 2).map((cell) => cell.textContent?.trim()),
+  ), exportedCaptains.length);
+  expect(exportedCaptains).toEqual(publicCaptains);
 });
 
 test("administrator archives and restores a player without losing a lineup or avatar", async ({ page }) => {
@@ -282,9 +296,9 @@ test("administrator archives and restores a player without losing a lineup or av
     await expect(page.getByRole("heading", { name: "Không tìm thấy trang" })).toBeVisible();
 
     await page.goto("/admin/matches/new");
-    await expect(page.getByLabel(name, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Đỏ – ${name}`, exact: true })).toHaveCount(0);
     await page.goto(`/admin/matches/${draftId}/edit`);
-    await expect(page.getByLabel(name, { exact: true })).toHaveValue("red");
+    await expect(page.getByRole("button", { name: `Đỏ – ${name}`, exact: true })).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/admin/players");
     await page.getByRole("link", { name: "Đã xóa", exact: true }).click();
@@ -293,7 +307,7 @@ test("administrator archives and restores a player without losing a lineup or av
     await expect(page.getByRole("status")).toHaveText("Đã khôi phục cầu thủ.");
     await expect(trigger).toBeVisible();
     await page.goto("/admin/matches/new");
-    await expect(page.getByLabel(name, { exact: true })).toHaveValue("");
+    await expect(page.getByRole("button", { name: `Đỏ – ${name}`, exact: true })).toHaveAttribute("aria-pressed", "false");
 
     const cleanup = await client.rpc("set_player_deleted", { player_id: player.id, expected_version: 3, deleted: true });
     expect(cleanup.error).toBeNull();
@@ -311,24 +325,79 @@ test("administrator validates, drafts, publishes, edits and deletes a match with
 
   const venue = `Sân kiểm thử ${randomUUID().slice(0, 8)}`;
   const baseline = await readMatchStatistics();
+  const steps = page.getByRole("group", { name: "Các bước nhập trận đấu" });
+  const filters = page.getByRole("group", { name: "Lọc cầu thủ theo đội" });
+  const search = page.getByRole("searchbox", { name: "Tìm cầu thủ" });
+  const minhHaiRed = page.getByRole("button", { name: "Đỏ – Minh Hải", exact: true });
+  const manhMessiBlue = page.getByRole("button", { name: "Xanh – Mạnh Messi", exact: true });
+  await search.fill("minh hai");
+  await expect(manhMessiBlue).toHaveCount(0);
+  await minhHaiRed.press("Enter");
+  await expect(minhHaiRed).toHaveAttribute("aria-pressed", "true");
+  await search.fill("#10");
+  await expect(minhHaiRed).toHaveCount(0);
+  await manhMessiBlue.click();
+  const removeManhMessi = page.getByRole("button", { name: "Bỏ khỏi đội – Mạnh Messi" });
+  await removeManhMessi.press("Enter");
+  await expect(page.getByRole("button", { name: "Đỏ – Mạnh Messi", exact: true })).toBeFocused();
+  await expect(manhMessiBlue).toHaveAttribute("aria-pressed", "false");
+  await manhMessiBlue.click();
+  await search.clear();
+  await filters.getByRole("button", { name: "Xanh 1" }).click();
+  await expect(minhHaiRed).toHaveCount(0);
+  await expect(manhMessiBlue).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await filters.getByRole("button", { name: "Hai đội" }).click();
+  const redTeam = page.getByRole("region", { name: "Đội đỏ", exact: true });
+  const blueTeam = page.getByRole("region", { name: "Đội xanh", exact: true });
+  await expect(redTeam).toContainText("Minh Hải");
+  await expect(blueTeam).toContainText("Mạnh Messi");
+  const [redBounds, blueBounds] = await Promise.all([redTeam.boundingBox(), blueTeam.boundingBox()]);
+  if (!redBounds || !blueBounds) throw new Error("Expected both team lists to be visible.");
+  expect(blueBounds.x).toBeGreaterThan(redBounds.x);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await filters.getByRole("button", { name: "Tất cả", exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const lineupAccessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(lineupAccessibility.violations).toEqual([]);
+  await page.getByRole("button", { name: "Tiếp tục nhập kết quả" }).click();
+  await expect(page.getByRole("heading", { name: "Nhập kết quả và thống kê" })).toBeFocused();
   await page.getByLabel("Ngày thi đấu").fill(fixtureDate);
   await page.getByLabel("Sân thi đấu").fill(venue);
   await page.getByLabel("Ghi chú nội bộ").fill("Chỉ quản trị viên xem được");
-  await page.getByLabel("Minh Hải", { exact: true }).selectOption("red");
-  await page.getByLabel("Mạnh Messi", { exact: true }).selectOption("blue");
   await page.getByLabel("Trạng thái").selectOption("published");
   await page.getByRole("button", { name: "Lưu kết quả" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Chọn đội trưởng thuộc đội đỏ." })).toBeVisible();
+  await expect(steps.getByRole("button", { name: "Chia đội" })).toHaveAttribute("aria-current", "step");
 
+  await steps.getByRole("button", { name: "Nhập kết quả" }).click();
+  await expect(page.getByLabel("Ghi chú nội bộ")).toHaveValue("Chỉ quản trị viên xem được");
   await page.getByLabel("Trạng thái").selectOption("draft");
+  const minhHaiStats = page.getByRole("group", { name: "Minh Hải", exact: true });
+  const extraStats = minhHaiStats.getByText("Thẻ, phút và thủng lưới", { exact: true });
+  await expect(page.getByLabel("Thủng lưới của Minh Hải", { exact: true })).toBeHidden();
+  await extraStats.click();
   await page.getByLabel("Thủng lưới của Minh Hải", { exact: true }).fill("0");
   await page.getByLabel("Phút thi đấu của Minh Hải", { exact: true }).fill("45");
-  await page.getByRole("group", { name: "Minh Hải", exact: true }).getByText("Bàn thắng và kiến tạo", { exact: true }).click();
   await page.getByLabel("Bàn thắng của Minh Hải", { exact: true }).fill("1");
+  await expect(page.getByLabel("Tỷ số đội đỏ", { exact: true })).toHaveAccessibleDescription("Đã ghi nhận 1 bàn. Đang dư 1 bàn.");
   await page.getByRole("button", { name: "Lưu kết quả" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Tỷ số đội đỏ phải bằng" })).toBeVisible();
 
   await page.getByLabel("Tỷ số đội đỏ", { exact: true }).fill("1");
+  await expect(page.getByLabel("Tỷ số đội đỏ", { exact: true })).toHaveAccessibleDescription("Đã ghi nhận 1 bàn.");
+  await page.getByRole("button", { name: "Về chia đội" }).click();
+  await search.fill("minh hai");
+  await page.getByRole("button", { name: "Chọn CAP – Minh Hải" }).click();
+  await expect(page.getByRole("button", { name: "Bỏ CAP – Minh Hải" })).toBeVisible();
+  await page.getByRole("button", { name: "Xanh – Minh Hải" }).click();
+  await expect(filters.getByRole("button", { name: "Xanh 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chọn CAP – Minh Hải" })).toBeVisible();
+  await minhHaiRed.click();
+  await steps.getByRole("button", { name: "Nhập kết quả" }).click();
+  await expect(page.getByLabel("Bàn thắng của Minh Hải", { exact: true })).toHaveValue("1");
+  await extraStats.click();
+  await expect(page.getByLabel("Phút thi đấu của Minh Hải", { exact: true })).toHaveValue("45");
   await page.getByRole("button", { name: "Lưu kết quả" }).click();
   await expect(page.getByRole("status")).toHaveText("Đã lưu kết quả và cập nhật thống kê.");
   const row = page.getByRole("listitem").filter({ hasText: venue });
@@ -343,12 +412,13 @@ test("administrator validates, drafts, publishes, edits and deletes a match with
 
   const secondEditor = await context.newPage();
   await Promise.all([page.goto(edit), secondEditor.goto(edit)]);
+  await page.getByRole("button", { name: "Chọn CAP – Minh Hải" }).click();
+  await page.getByRole("button", { name: "Chọn CAP – Mạnh Messi" }).click();
+  await Promise.all([page, secondEditor].map((editor) => editor.getByRole("button", { name: "Tiếp tục nhập kết quả" }).click()));
   await expect(page.getByLabel("Ghi chú nội bộ")).toHaveValue("Chỉ quản trị viên xem được");
   await expect(secondEditor.getByLabel("Trạng thái")).toHaveValue("draft");
 
   await page.getByLabel("Trạng thái").selectOption("published");
-  await page.getByLabel("CAP đội đỏ").selectOption(minhHai);
-  await page.getByLabel("CAP đội xanh").selectOption(manhMessi);
   await page.getByRole("button", { name: "Lưu kết quả" }).click();
   await expect(page.getByRole("status")).toHaveText("Đã lưu kết quả và cập nhật thống kê.");
   await expect(row).toContainText("Đã công bố");
@@ -360,10 +430,12 @@ test("administrator validates, drafts, publishes, edits and deletes a match with
   await secondEditor.close();
 
   await page.goto(edit);
+  await expect(page.getByRole("button", { name: "Bỏ CAP – Minh Hải" })).toBeVisible();
+  await page.getByRole("button", { name: "Tiếp tục nhập kết quả" }).click();
   await expect(page.getByLabel("Sân thi đấu")).toHaveValue(venue);
+  await extraStats.click();
   await expect(page.getByLabel("Thủng lưới của Minh Hải", { exact: true })).toHaveValue("0");
   await expect(page.getByLabel("Phút thi đấu của Minh Hải", { exact: true })).toHaveValue("45");
-  await page.getByRole("group", { name: "Minh Hải", exact: true }).getByText("Bàn thắng và kiến tạo", { exact: true }).click();
   await page.getByLabel("Bàn thắng của Minh Hải", { exact: true }).fill("2");
   await page.getByLabel("Tỷ số đội đỏ", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Lưu kết quả" }).click();

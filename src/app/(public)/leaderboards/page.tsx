@@ -51,15 +51,16 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
               }))} />
             )}
           </>
-        ) : <p className="muted">Xếp theo tỷ lệ thắng khi làm CAP.</p>}
+        ) : <p className="muted">Xếp theo tỷ lệ thắng khi làm CAP. Cầu thủ chưa làm CAP trong kỳ nằm cuối bảng.</p>}
         {leaders.length ? (
           <div className="card table-wrap">
-            <table className="stat-table">
+            <table className="stat-table standings-table">
               <caption className="sr-only">{tab === "players" ? "Xếp hạng cầu thủ" : "Xếp hạng đội trưởng"}</caption>
               <thead>
                 {tab === "players" ? (
                   <tr>
-                    <th scope="col"><abbr title="Số thứ tự">STT</abbr> · Cầu thủ</th>
+                    <th scope="col">Hạng</th>
+                    <th scope="col">Cầu thủ</th>
                     <th scope="col">Trận</th>
                     <th scope="col">Bàn</th>
                     <th scope="col"><abbr title="Kiến tạo">KT</abbr></th>
@@ -68,7 +69,8 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
                   </tr>
                 ) : (
                   <tr>
-                    <th scope="col"><abbr title="Số thứ tự">STT</abbr> · Cầu thủ</th>
+                    <th scope="col">Hạng</th>
+                    <th scope="col">Cầu thủ</th>
                     <th scope="col">CAP</th>
                     <th scope="col"><abbr title="Thắng">T</abbr></th>
                     <th scope="col"><abbr title="Hòa">H</abbr></th>
@@ -78,9 +80,10 @@ export default async function Leaderboards({ searchParams }: { searchParams: Pro
                 )}
               </thead>
               <tbody>
-                {leaders.map(({ player, rank }, index) => (
+                {leaders.map(({ player }, index) => (
                   <tr key={player.player_id}>
-                    <td><Link href={href(player.slug)}><span>{index + 1}. {player.name}{rank !== null && <><br /><small className="muted">Hạng {rank}</small></>}</span></Link></td>
+                    <td>{index + 1}</td>
+                    <td><Link href={href(player.slug)}>{player.name}</Link></td>
                     {tab === "players" ? (
                       <>
                         <td>{player.appearances}</td><td>{player.goals}</td><td>{player.assists}</td>

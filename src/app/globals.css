@@ -323,8 +323,10 @@ svg { flex-shrink: 0; }
 .stat-table th:last-child, .stat-table td:last-child { padding-inline-end: 0; }
 .stat-table thead tr { height: 34px; }
 .stat-table tbody tr:last-child td { border-bottom: 0; }
-.stat-table th:first-child a, .stat-table td:first-child a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; }
-.stat-table td:first-child a:hover { text-decoration: underline; }
+.standings-table :is(th, td):first-child { width: 38px; }
+.standings-table :is(th, td):nth-child(2) { width: 34%; text-align: left; }
+.stat-table :is(th, td):first-child a, .standings-table td:nth-child(2) a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 750; }
+.stat-table td:first-child a:hover, .standings-table td:nth-child(2) a:hover { text-decoration: underline; }
 .discipline-mark { display: inline-block; width: 9px; height: 12px; border-radius: 1px; vertical-align: middle; }
 .discipline-mark.yellow { background: #d5a826; border: 1px solid #946d1c; }
 .discipline-mark.red { background: #c82c37; }
