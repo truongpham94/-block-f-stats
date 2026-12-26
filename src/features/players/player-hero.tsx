@@ -3,7 +3,7 @@ import { MetricStrip } from "@/components/shared/page-elements";
 import { positions } from "@/features/statistics/presentation";
 import type { PlayerStats } from "@/features/statistics/public-data";
 
-export function PlayerHero({ player, avatar }: { player: PlayerStats; avatar: string | null }) {
+export function PlayerHero({ player, avatar, goalsRank }: { player: PlayerStats; avatar: string | null; goalsRank?: number }) {
   const details = [
     player.jersey_number === null ? null : `#${player.jersey_number}`,
     player.position ? positions[player.position] : null,
@@ -20,8 +20,8 @@ export function PlayerHero({ player, avatar }: { player: PlayerStats; avatar: st
           <h2>{player.name}</h2>
           {player.is_guest && <span className="guest-badge">Khách mời</span>}
           <small>BLOCK F FOOTBALL CLUB</small>
-          {player.goals > 0 && player.goals_rank !== null && (
-            <p className="eyebrow gold hero-rank">Hạng {player.goals_rank} ghi bàn trong kỳ</p>
+          {goalsRank !== undefined && (
+            <p className="eyebrow gold hero-rank">Hạng {goalsRank} ghi bàn trong kỳ</p>
           )}
         </div>
       </div>

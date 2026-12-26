@@ -94,13 +94,24 @@ test("published match history links to both lineups and excludes drafts", async 
 });
 
 test("both leaderboard tabs share period filters and show seeded standings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/leaderboards?year=2026&tab=players");
   await expect(page.getByRole("heading", { name: "Bảng xếp hạng" })).toBeVisible();
-  const players = page.getByRole("table");
-  await expect(players.getByRole("row").nth(1)).toBeVisible();
+  const players = page.getByRole("table", { name: "Xếp hạng cầu thủ" });
+  const playerRanks = players.locator("tbody tr td:first-child");
+  await expect(players.getByRole("columnheader", { name: "Hạng", exact: true })).toBeVisible();
+  await expect(playerRanks.nth(12)).toHaveText("13");
+  await expect(playerRanks).toHaveText(Array.from({ length: await playerRanks.count() }, (_, index) => String(index + 1)));
+  await expect(page.locator(".podium-step")).toHaveText(["2", "1", "3"]);
+  await players.getByRole("row").nth(3).getByRole("link").click();
+  await expect(page.getByText("Hạng 3 ghi bàn trong kỳ", { exact: true })).toBeVisible();
+  await page.goBack();
   await page.getByRole("link", { name: /Đội trưởng/ }).first().click();
   await expect(page).toHaveURL(/tab=captains/);
-  await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
+  const captains = page.getByRole("table", { name: "Xếp hạng đội trưởng" });
+  const captainRanks = captains.locator("tbody tr td:first-child");
+  await expect(captainRanks.nth(12)).toHaveText("13");
+  await expect(captainRanks).toHaveText(Array.from({ length: await captainRanks.count() }, (_, index) => String(index + 1)));
   await page.getByLabel("Tháng", { exact: true }).selectOption("03");
   await expect(page).toHaveURL(/month=03/);
   await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
@@ -112,11 +123,11 @@ test("CAP lists official players with consecutive row numbers even in a period w
   await expect(rows.nth(2)).toBeVisible();
   const firstRows = await rows.evaluateAll((entries) => entries.slice(0, 3).map((row) => {
     const cells = row.querySelectorAll("td");
-    return { label: cells[0].textContent?.trim(), appearances: cells[1].textContent?.trim(), winRate: cells[5].textContent?.trim() };
+    return { rank: cells[0].textContent?.trim(), appearances: cells[2].textContent?.trim(), winRate: cells[6].textContent?.trim() };
   }));
   expect(firstRows).toHaveLength(3);
   for (const [index, row] of firstRows.entries()) {
-    expect(row.label).toMatch(new RegExp(`^${index + 1}\\. `));
+    expect(row.rank).toBe(String(index + 1));
     expect(row.appearances).toBe("0");
     expect(row.winRate).toBe("—");
   }

@@ -18,7 +18,19 @@ describe("orderByRank", () => {
       row("member", false, 2),
     ], "goals_rank");
 
-    expect(leaders.map(({ player }) => player.slug)).toEqual(["member"]);
+    expect(leaders.map(({ player, rank }) => [player.slug, rank])).toEqual([["member", 1]]);
+  });
+
+  it("assigns consecutive ranks using the existing order for equal statistics", () => {
+    const leaders = orderByRank([
+      row("zeta", false, 1),
+      row("alpha", false, 1),
+      { ...row("most-caps", false, 1), captain_appearances: 2 },
+      row("next", false, 4),
+    ], "goals_rank");
+    expect(leaders.map(({ player, rank }) => [player.slug, rank])).toEqual([
+      ["most-caps", 1], ["alpha", 2], ["zeta", 3], ["next", 4],
+    ]);
   });
 });
 
