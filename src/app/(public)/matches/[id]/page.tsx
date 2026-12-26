@@ -32,46 +32,51 @@ export default async function MatchDetails({ params, searchParams }: {
       <ClubHeader members={members} homeHref={queryHref("/", query)} />
       <main id="main-content" className="public-main" tabIndex={-1}>
         <PageHeading title="Chi tiết trận đấu" back={queryHref("/matches", query)} />
-        <MatchScoreCard match={match} />
-        {(["red", "blue"] as const).map((color) => {
-          const team = match.teams.find((entry) => entry.color === color);
-          if (!team) return null;
+        <MatchScoreCard match={match} variant="detail" />
+        <div className="match-lineups">
+          {(["red", "blue"] as const).map((color) => {
+            const team = match.teams.find((entry) => entry.color === color);
+            if (!team) return null;
 
-          return (
-            <section key={color} aria-label={teamNames[color]}>
-              <div className="section"><h2 className={`lineup-title ${color}`}>{teamNames[color]}</h2></div>
-              <div className="card table-wrap">
-                <table className="stat-table">
-                  {team.own_goals_received > 0 && <caption>{team.own_goals_received} bàn do đối thủ phản lưới</caption>}
-                  <thead>
-                    <tr>
-                      <th scope="col">Cầu thủ</th>
-                      <th scope="col">Bàn</th>
-                      <th scope="col"><abbr title="Kiến tạo">KT</abbr></th>
-                      <th scope="col"><span className="discipline-mark yellow" aria-hidden="true" /><span className="sr-only">Thẻ vàng</span></th>
-                      <th scope="col"><span className="discipline-mark red" aria-hidden="true" /><span className="sr-only">Thẻ đỏ</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {team.lineup.toSorted((a, b) => (a.player?.jersey_number ?? Infinity) - (b.player?.jersey_number ?? Infinity) ||
-                      (a.player?.name ?? "").localeCompare(b.player?.name ?? "", "vi") || a.player_id.localeCompare(b.player_id)).map((row) => (
-                      <tr key={row.player_id}>
-                        <td>
-                          {row.player && (
-                            <Link href={queryHref(`/players/${row.player.slug}`, query)}>
-                              <span>{row.player.name} {row.player.is_guest && <span className="guest-badge">Khách mời</span>} {row.player.slug === team.captain?.slug && <abbr title="Đội trưởng">©</abbr>}</span>
-                            </Link>
-                          )}
-                        </td>
-                        <td>{row.goals}</td><td>{row.assists}</td><td>{row.yellow_cards}</td><td>{row.red_cards}</td>
+            return (
+              <section key={color} aria-label={teamNames[color]}>
+                <div className="section"><h2 className={`lineup-title ${color}`}>{teamNames[color]}</h2></div>
+                <div className="card table-wrap">
+                  <table className="stat-table">
+                    <caption className={team.own_goals_received > 0 ? undefined : "sr-only"}>
+                      Đội hình {teamNames[color].toLocaleLowerCase("vi")}
+                      {team.own_goals_received > 0 && ` · ${team.own_goals_received} bàn do đối thủ phản lưới`}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Cầu thủ</th>
+                        <th scope="col">Bàn</th>
+                        <th scope="col"><abbr title="Kiến tạo">KT</abbr></th>
+                        <th scope="col"><span className="discipline-mark yellow" aria-hidden="true" /><span className="sr-only">Thẻ vàng</span></th>
+                        <th scope="col"><span className="discipline-mark red" aria-hidden="true" /><span className="sr-only">Thẻ đỏ</span></th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          );
-        })}
+                    </thead>
+                    <tbody>
+                      {team.lineup.toSorted((a, b) => (a.player?.jersey_number ?? Infinity) - (b.player?.jersey_number ?? Infinity) ||
+                        (a.player?.name ?? "").localeCompare(b.player?.name ?? "", "vi") || a.player_id.localeCompare(b.player_id)).map((row) => (
+                        <tr key={row.player_id}>
+                          <td>
+                            {row.player && (
+                              <Link href={queryHref(`/players/${row.player.slug}`, query)} prefetch={false}>
+                                <span>{row.player.name} {row.player.is_guest && <span className="guest-badge">Khách mời</span>} {row.player.slug === team.captain?.slug && <abbr className="captain-badge" title="Đội trưởng">CAP</abbr>}</span>
+                              </Link>
+                            )}
+                          </td>
+                          <td>{row.goals}</td><td>{row.assists}</td><td>{row.yellow_cards}</td><td>{row.red_cards}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </main>
     </>
   );

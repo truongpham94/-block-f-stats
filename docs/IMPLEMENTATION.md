@@ -10,6 +10,7 @@ Work sequentially. Estimates are planning ranges for one developer, not commitme
   - [x] Separate lineup selection from result entry. Verify one-click team assignment, search by name or shirt number, live team counts, captain selection, and score feedback. Playwright verified draft and published saves, preservation of statistics during team moves, and keyboard interaction. Both steps fit at 360, 390, 430 and 1280 pixels in Chromium.
 - [x] M3 Statistics engine (8–12h): shared projection and period-filtered RPCs. Gate: fixture assertions for W/D/L, own goals, no appearances, ties, CAP, draft exclusion, edit/delete consistency.
 - [x] M4 Design system (6–10h): logo, tokens, header, nav, card/podium/score/hero components. Gate: screenshots at 360, 390, 430 and desktop; no overflow and accessible interaction.
+  - [x] UI V2 follow-up. Redesign the public shell, dashboard, directory, profiles, fixtures and standings. Verified six responsive widths, existing admin journeys, and before/after data parity. [UI V2 review](ui-v2-review.md)
 - [x] M5 Public pages (8–12h): dashboard, roster, matches, match detail. Gate: link navigation, filtering and empty states verified.
 - [x] M6 Player profile (8–12h): all four tabs, charts, match expansion, CAP comparison. Gate: query params persist on refresh and values match SQL fixtures.
 - [x] M7 Leaderboards/reports (6–10h): two ranking tabs and XLSX. Gate: stable ties, correct period, report matches public figures; admin-only export.

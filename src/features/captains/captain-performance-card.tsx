@@ -17,10 +17,9 @@ export function CaptainPerformanceCard({
   ];
 
   return (
-    <div className="card dark">
-      <p className="eyebrow gold">Hiệu suất đội trưởng</p>
+    <div className="card captain-performance">
       <div className="row between captain-heading">
-        <div><strong className="gold">{showPercent(winRate)}</strong><small>Tỷ lệ thắng khi làm CAP</small></div>
+        <div><strong>{showPercent(winRate)}</strong><small>Tỷ lệ thắng khi làm CAP</small></div>
         <div className="center"><b>{appearances}</b><small>Trận làm CAP</small></div>
       </div>
       <div className="bar" aria-hidden="true">

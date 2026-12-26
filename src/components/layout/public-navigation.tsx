@@ -11,7 +11,7 @@ const links = [
   { href: "/leaderboards", label: "Xếp hạng", Icon: Trophy },
 ];
 
-export function BottomNavigation() {
+export function PublicNavigation() {
   const pathname = usePathname();
   const current = useSearchParams();
   const query = new URLSearchParams();
@@ -22,7 +22,7 @@ export function BottomNavigation() {
   }
 
   return (
-    <nav aria-label="Điều hướng chính" className="bottom-nav">
+    <nav aria-label="Điều hướng chính" className="public-nav">
       {links.map(({ href, label, Icon }) => {
         const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
         return (

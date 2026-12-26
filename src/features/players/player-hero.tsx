@@ -5,23 +5,21 @@ import type { PlayerStats } from "@/features/statistics/public-data";
 
 export function PlayerHero({ player, avatar, goalsRank }: { player: PlayerStats; avatar: string | null; goalsRank?: number }) {
   const details = [
-    player.jersey_number === null ? null : `#${player.jersey_number}`,
     player.position ? positions[player.position] : null,
     !player.is_active || player.is_deleted ? "Ngừng thi đấu" : null,
   ].filter(Boolean).join(" · ");
 
   return (
     <section className="card dark player-hero" aria-label={player.name}>
-      {player.jersey_number !== null && <span aria-hidden="true" className="hero-number">{player.jersey_number}</span>}
-      <div className="row">
-        <Avatar name={player.name} src={avatar} size={80} />
+      <div className="profile-identity">
+        <Avatar name={player.name} src={avatar} size={160} className="profile-portrait" eager />
         <div className="grow">
-          {details && <p className="eyebrow gold">{details}</p>}
+          {player.jersey_number !== null && <span className="jersey-number">#{player.jersey_number}</span>}
           <h2>{player.name}</h2>
+          {details && <p className="muted">{details}</p>}
           {player.is_guest && <span className="guest-badge">Khách mời</span>}
-          <small>BLOCK F FOOTBALL CLUB</small>
           {goalsRank !== undefined && (
-            <p className="eyebrow gold hero-rank">Hạng {goalsRank} ghi bàn trong kỳ</p>
+            <p className="hero-rank">Hạng {goalsRank} ghi bàn trong kỳ</p>
           )}
         </div>
       </div>

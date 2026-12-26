@@ -29,18 +29,20 @@ export default async function Players({ searchParams }: { searchParams: Promise<
       <ClubHeader members={members} homeHref={queryHref("/", params)} />
       <main id="main-content" className="public-main" tabIndex={-1}>
         <PageHeading title="Đội hình Block F" />
-        <form action="/players" className="search-form" role="search">
-          {Object.entries(params).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
-          {position && <input type="hidden" name="position" value={position} />}
-          <input key={q} type="search" name="q" aria-label="Tìm tên hoặc số áo" placeholder="Tìm tên hoặc số áo" defaultValue={q} maxLength={100} />
-          <button className="button primary" type="submit">Tìm</button>
-        </form>
-        <Tabs label="Lọc theo vị trí" links={[
-          { href: queryHref("/players", { ...params, q }), label: "Tất cả", active: !position },
-          ...(Object.keys(positions) as (keyof typeof positions)[]).map((key) => ({
-            label: positionCodes[key], title: positions[key], href: queryHref("/players", { ...params, q, position: key }), active: position === key,
-          })),
-        ]} />
+        <div className="roster-controls">
+          <form action="/players" className="search-form" role="search">
+            {Object.entries(params).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
+            {position && <input type="hidden" name="position" value={position} />}
+            <input key={q} type="search" name="q" aria-label="Tìm tên hoặc số áo" placeholder="Tìm tên hoặc số áo" defaultValue={q} maxLength={100} />
+            <button className="button primary" type="submit">Tìm</button>
+          </form>
+          <Tabs label="Lọc theo vị trí" links={[
+            { href: queryHref("/players", { ...params, q }), label: "Tất cả", active: !position },
+            ...(Object.keys(positions) as (keyof typeof positions)[]).map((key) => ({
+              label: positionCodes[key], title: positions[key], href: queryHref("/players", { ...params, q, position: key }), active: position === key,
+            })),
+          ]} />
+        </div>
         <GroupedRoster players={matches.map((player) => ({ ...player, avatar: avatarUrl(client, player.avatar_path) }))}
           href={(slug) => queryHref(`/players/${slug}`, params)} />
       </main>

@@ -10,6 +10,7 @@ export type RosterPlayer = {
   avatar: string | null;
   appearances?: number;
   goals?: number;
+  assists?: number;
 };
 
 export type RosterGroup = {

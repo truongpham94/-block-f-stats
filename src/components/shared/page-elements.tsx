@@ -55,7 +55,7 @@ export function Tabs({ label, links }: {
   return (
     <nav className="tabs" aria-label={label}>
       {links.map((link) => (
-        <Link key={link.href} href={link.href} className="button" scroll={false}
+        <Link key={link.href} href={link.href} className="button" scroll={false} title={link.title}
           aria-current={link.active ? "page" : undefined}>
           {link.label}
         </Link>
@@ -68,18 +68,30 @@ export function EmptyState({ message }: { message: string }) {
   return <div className="card empty-state"><p>{message}</p></div>;
 }
 
-export function LoadingSkeleton() {
+const skeletonPanels = {
+  home: 3,
+  roster: 6,
+  profile: 3,
+  matches: 4,
+  match: 3,
+  standings: 2,
+} as const;
+
+export type LoadingView = keyof typeof skeletonPanels;
+
+export function LoadingSkeleton({ view }: { view: LoadingView }) {
   return (
     <div aria-busy="true" role="status">
       <span className="sr-only">Đang tải dữ liệu</span>
-      <div className="card skeleton-stack" aria-hidden="true">
-        <span className="skeleton-fill skeleton-short" />
-        <span className="skeleton-fill" />
-        <span className="skeleton-fill skeleton-large" />
-      </div>
-      <div className="card skeleton-stack" aria-hidden="true">
-        <span className="skeleton-fill skeleton-short" />
-        <span className="skeleton-fill" />
+      <div className={`loading-layout loading-${view}`} aria-hidden="true">
+        {view !== "home" && <span className="skeleton-fill skeleton-heading" />}
+        {Array.from({ length: skeletonPanels[view] }, (_, index) => (
+          <div className="card skeleton-panel" key={index}>
+            <span className="skeleton-fill skeleton-short" />
+            <span className="skeleton-fill" />
+            <span className="skeleton-fill skeleton-short" />
+          </div>
+        ))}
       </div>
     </div>
   );

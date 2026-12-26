@@ -10,7 +10,7 @@ test("dashboard feedback styling highlights metrics, podium rank colors, and foo
   await page.goto("/?year=2026");
   await expect(page.getByRole("heading", { name: "Mùa giải 2026" })).toBeVisible();
   await expect(page.locator(".season-hero .stats-metrics > div")).toHaveCount(3);
-  await expect(page.locator(".season-hero .stats-metrics > div").first()).toHaveCSS("border-color", "rgb(185, 155, 78)");
+  await expect(page.locator(".season-hero .stats-metrics > div").first()).toHaveCSS("border-color", "rgba(255, 255, 255, 0.267)");
   await expect(page.locator(".season-hero")).not.toHaveCSS("background-color", await page.locator(".club-header").evaluate((element) => getComputedStyle(element).backgroundColor));
   await expect(page.locator(".season-hero")).not.toContainText("Cầu thủ");
   await expect(page.locator(".club-logo")).toBeVisible();
@@ -18,16 +18,18 @@ test("dashboard feedback styling highlights metrics, podium rank colors, and foo
   expect(await page.locator(".season-hero .stats-metrics").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(3);
   await expect(page.locator(".club-header").getByRole("link", { name: "Quản trị" })).toHaveCount(0);
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Quản trị viên" })).toHaveAttribute("href", "/admin/login");
+  await expect(page.getByRole("region", { name: "Đội hình Block F", exact: true }).getByRole("link", { name: "Xem tất cả đội hình block f" })).toBeVisible();
+  await expect(page.locator("main a.player-card")).toHaveCount(0);
 
-  const colors = await page.evaluate(() => [1, 2, 3].map((rank) => {
+  const colors = await page.locator(".public-shell").evaluate((shell) => [1, 2, 3].map((rank) => {
     const step = document.createElement("span");
     step.className = `podium-step rank-${rank}`;
-    document.body.append(step);
+    shell.append(step);
     const color = getComputedStyle(step).backgroundColor;
     step.remove();
     return color;
   }));
-  expect(colors).toEqual(["rgb(212, 181, 104)", "rgb(201, 209, 204)", "rgb(189, 128, 83)"]);
+  expect(colors).toEqual(["rgb(201, 164, 92)", "rgb(201, 209, 204)", "rgb(189, 128, 83)"]);
 });
 
 test("anonymous dashboard and directory lead to a real player profile", async ({ page }) => {
@@ -45,6 +47,9 @@ test("anonymous dashboard and directory lead to a real player profile", async ({
   await expect(page).toHaveURL(/q=minh\+hai/);
   await expect(page.getByRole("link", { name: /Minh Hải/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Mạnh Messi/ })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Lọc theo vị trí" }).getByRole("link", { name: "TV" }).click();
+  await expect(page).toHaveURL(/position=midfielder/u);
+  await expect(page).toHaveURL(/q=minh\+hai/u);
   await search.fill("16");
   await page.getByRole("button", { name: "Tìm", exact: true }).click();
   await page.getByRole("link", { name: /Minh Hải/ }).click();
@@ -80,12 +85,16 @@ test("all player tabs, season and month are URL-backed across reloads", async ({
 test("published match history links to both lineups and excludes drafts", async ({ page }) => {
   await page.goto("/matches?year=2026&month=02");
   await expect(page.getByText("28/02/2026", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tháng 2 · 2026" }).getByRole("link", { name: /Chi tiết trận đấu/u }).first()).toBeVisible();
   await expect(page.getByText("06/01/2027", { exact: false })).toHaveCount(0);
   await page.getByRole("link", { name: /Chi tiết trận đấu/i }).first().click();
   await expect(page.getByRole("heading", { name: "Chi tiết trận đấu" })).toBeVisible();
+  await expect(page.getByText("Sân Block F", { exact: true })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(2);
   await expect(page.getByRole("table").nth(0).getByRole("row")).toHaveCount(8);
   await expect(page.getByRole("table").nth(1).getByRole("row")).toHaveCount(8);
+  await page.goto("/matches/40000000-0000-4000-8000-000000000051?year=2026");
+  await expect(page.locator(".match-score-card").getByText("Hòa", { exact: true })).toBeVisible();
   await page.goto(draft);
   await expect(page.getByText(/Không tìm thấy|Trang không tồn tại/).first()).toBeVisible();
   await expect(page.getByText("Ghi chú quản trị thử nghiệm")).toHaveCount(0);
@@ -106,9 +115,13 @@ test("both leaderboard tabs share period filters and show seeded standings", asy
   await players.getByRole("row").nth(3).getByRole("link").click();
   await expect(page.getByText("Hạng 3 ghi bàn trong kỳ", { exact: true })).toBeVisible();
   await page.goBack();
+  await page.getByLabel("Sắp xếp theo").selectOption("assists");
+  await expect(page).toHaveURL(/metric=assists/u);
+  await expect(players.getByRole("columnheader", { name: "KT" })).toHaveAttribute("aria-sort", "descending");
   await page.getByRole("link", { name: /Đội trưởng/ }).first().click();
   await expect(page).toHaveURL(/tab=captains/);
   const captains = page.getByRole("table", { name: "Xếp hạng đội trưởng" });
+  await expect(captains.getByRole("cell", { name: "100%", exact: true }).first()).toHaveCSS("white-space", "nowrap");
   const captainRanks = captains.locator("tbody tr td:first-child");
   await expect(captainRanks.nth(12)).toHaveText("13");
   await expect(captainRanks).toHaveText(Array.from({ length: await captainRanks.count() }, (_, index) => String(index + 1)));
@@ -169,13 +182,45 @@ test("public directory, fixtures and standings work with mobile assistive contro
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    if (path.startsWith("/players")) {
+      const columns = await page.locator(".roster-grid").first().evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+      expect(columns).toBe(2);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
   }
 });
 
-for (const width of [360, 390, 430, 768, 1440]) {
+test("public grids and tables contain long names and large values at all supported widths", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const longName = "Nguyễn Hoàng Minh Phúc Quang Thiện Trường Giang";
+  for (const [path, selector] of [
+    ["/players?year=2026", ".player-card h3"],
+    [profile, ".player-hero h2"],
+    ["/matches?year=2026", ".score-team-name small"],
+    ["/matches/40000000-0000-4000-8000-000000000010", ".stat-table tbody a span"],
+    ["/leaderboards?year=2026&metric=assists", ".standings-table tbody a"],
+    ["/leaderboards?year=2026&tab=captains", ".standings-table tbody a"],
+  ]) {
+    await page.goto(path);
+    const label = page.locator(selector).first();
+    await expect(label).toBeVisible();
+    await label.evaluate((element, text) => { element.textContent = text; }, longName);
+    const score = page.locator(".score").first();
+    if (await score.count()) await score.evaluate((element) => {
+      element.classList.add("score-compact");
+      element.textContent = "2147483647 : 2147483647";
+    });
+    for (const width of [360, 390, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}px`).toBeLessThanOrEqual(width);
+      expect(await label.evaluate((element) => element.scrollWidth <= element.clientWidth), `${path} label at ${width}px`).toBe(true);
+    }
+  }
+});
+
+for (const width of [360, 390, 430, 768, 1024, 1440]) {
   test(`dashboard and profile render without overflow at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 960 });
     for (const [name, url, heading] of [
@@ -187,7 +232,8 @@ for (const width of [360, 390, 430, 768, 1440]) {
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       const navigation = page.getByRole("navigation", { name: "Điều hướng chính" });
-      if (width <= 430) await expect(navigation).toBeInViewport();
+      await expect(navigation).toBeInViewport();
+      await expect(navigation).toHaveCSS("position", width < 768 ? "fixed" : "static");
       for (const link of await navigation.getByRole("link").all()) {
         expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       }
