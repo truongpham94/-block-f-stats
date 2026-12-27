@@ -1,11 +1,5 @@
-import { ClubHeader } from "@/components/layout/club-header";
-import { LoadingSkeleton } from "@/components/shared/page-elements";
+import { PublicLoading } from "@/components/layout/public-loading";
 
 export default function Loading() {
-  return (
-    <>
-      <ClubHeader />
-      <main id="main-content" className="public-main" tabIndex={-1}><LoadingSkeleton /></main>
-    </>
-  );
+  return <PublicLoading view="home" />;
 }

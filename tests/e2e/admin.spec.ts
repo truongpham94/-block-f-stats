@@ -183,6 +183,19 @@ test("administrator creates, uploads and updates a player at mobile width", asyn
   expect(uploadedAvatar.ok()).toBe(true);
   expect(await uploadedAvatar.body()).toEqual(Buffer.from(previewBytes));
 
+  await page.goto(`/players?year=2026&q=${encodeURIComponent(name)}`);
+  const portrait = page.locator(".player-card").filter({ hasText: name }).locator(".avatar");
+  const publicImage = portrait.locator("img");
+  await expect(publicImage).toHaveAttribute("src", oldAvatar);
+  await expect.poll(() => publicImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(512);
+  await page.route(oldAvatar, (route) => route.abort());
+  await page.reload();
+  await expect(publicImage).toHaveAttribute("hidden", "");
+  await expect(portrait.locator("span")).toHaveText(/\S/u);
+  await expect(portrait.locator("span")).toBeVisible();
+  await page.unroute(oldAvatar);
+
+  await page.goto("/admin/players");
   await newRow.getByRole("link", { name: "Sửa", exact: false }).click();
   await page.getByLabel("Tên cầu thủ").fill(editedName);
   await page.getByLabel("Số áo").fill("38");
@@ -423,6 +436,9 @@ test("administrator validates, drafts, publishes, edits and deletes a match with
   await expect(page.getByRole("status")).toHaveText("Đã lưu kết quả và cập nhật thống kê.");
   await expect(row).toContainText("Đã công bố");
   expect(await readMatchStatistics()).toEqual({ appearances: baseline.appearances + 1, goals: baseline.goals + 1 });
+  await page.goto("/matches?year=2027&month=04");
+  await expect(page.getByRole("region", { name: "Kết quả gần nhất" }).getByRole("link", { name: /Chi tiết trận đấu/u })).toHaveCount(1);
+  await expect(page.locator(".match-score-compact")).toHaveCount(0);
 
   await secondEditor.getByLabel("Sân thi đấu").fill("Bản sửa cũ");
   await secondEditor.getByRole("button", { name: "Lưu kết quả" }).click();

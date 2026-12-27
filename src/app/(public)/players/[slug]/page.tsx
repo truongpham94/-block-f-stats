@@ -93,27 +93,31 @@ export default async function PlayerProfile({ params, searchParams }: {
         }))} />
 
         {tab === "overview" && (
-          <>
-            <StatisticsBentoGrid player={player} />
-            <SectionHeading title="Phong độ gần đây" />
-            {rows.length ? (
-              <div className="card row between">
-                {rows.slice(0, 5).reverse().map((row) => (
-                  <Link className="form-pill" key={row.match_id}
-                    href={`${queryHref(path, { ...periodQuery, tab: "matches", open: row.match_id })}#appearance-${row.match_id}`}>
-                    <span className={`pill ${row.outcome}`}>{formLabels[row.outcome]}</span>
-                    <span className="sr-only">{outcomes[row.outcome]} ngày {showDate(row.played_on)}, xem trận</span>
-                  </Link>
-                ))}
-              </div>
-            ) : <EmptyState message="Chưa có trận đấu." />}
-            {trend}
-            <SectionHeading title="Hiệu suất đội trưởng" />
-            <CaptainPerformanceCard {...player} />
-            <Link className="button wide" href={queryHref(path, { ...periodQuery, tab: "captain" })} scroll={false}>Xem chi tiết CAP</Link>
-            <SectionHeading title="Trận gần nhất" />
-            {rows[0] ? matchCard(rows[0]) : <EmptyState message="Chưa có trận đấu." />}
-          </>
+          <div className="profile-overview">
+            <div>
+              <StatisticsBentoGrid player={player} />
+              <SectionHeading title="Phong độ gần đây" />
+              {rows.length ? (
+                <div className="card row between">
+                  {rows.slice(0, 5).reverse().map((row) => (
+                    <Link className="form-pill" key={row.match_id}
+                      href={`${queryHref(path, { ...periodQuery, tab: "matches", open: row.match_id })}#appearance-${row.match_id}`}>
+                      <span className={`pill ${row.outcome}`}>{formLabels[row.outcome]}</span>
+                      <span className="sr-only">{outcomes[row.outcome]} ngày {showDate(row.played_on)}, xem trận</span>
+                    </Link>
+                  ))}
+                </div>
+              ) : <EmptyState message="Chưa có trận đấu." />}
+              {trend}
+            </div>
+            <div>
+              <SectionHeading title="Hiệu suất đội trưởng" />
+              <CaptainPerformanceCard {...player} />
+              <Link className="button wide" href={queryHref(path, { ...periodQuery, tab: "captain" })} scroll={false}>Xem chi tiết CAP</Link>
+              <SectionHeading title="Trận gần nhất" />
+              {rows[0] ? matchCard(rows[0]) : <EmptyState message="Chưa có trận đấu." />}
+            </div>
+          </div>
         )}
 
         {tab === "personal" && (
